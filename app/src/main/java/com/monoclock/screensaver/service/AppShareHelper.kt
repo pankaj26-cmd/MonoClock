@@ -55,16 +55,12 @@ object AppShareHelper {
             if (!sourceFile.exists()) error("APK file not found")
 
             val shareDir = File(context.cacheDir, "shared_apk").apply { mkdirs() }
-            // Remove older cached APK versions so cache stays clean
+            // Always keep only the latest installed APK file in cache
             shareDir.listFiles()?.forEach { old ->
-                if (old.isFile && old.name != "MonoClock-v${version.versionName}.apk") {
-                    old.delete()
-                }
+                if (old.isFile) old.delete()
             }
             val target = File(shareDir, "MonoClock-v${version.versionName}.apk")
-            if (!target.exists() || target.length() != sourceFile.length()) {
-                sourceFile.copyTo(target, overwrite = true)
-            }
+            sourceFile.copyTo(target, overwrite = true)
             target
         }
 

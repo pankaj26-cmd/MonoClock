@@ -1,4 +1,4 @@
-# MonoClock — AMOLED Live Clock & Ultra-Low-Battery Screensaver
+# MonoClock v2.0.0 — AMOLED Live Clock & Low-Battery Screensaver
 
 **MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **66 real-time animated clock faces** engineered for minimal battery drain.
 
