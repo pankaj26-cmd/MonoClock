@@ -1,18 +1,26 @@
-# MonoClock v2.1.0 — AMOLED Live Clock & Low-Battery Screensaver
+# MonoClock v3.0.0 — AMOLED Live Clock & Low-Battery Screensaver
 
-**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **66 real-time animated clock faces** engineered for minimal battery drain.
+**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **306 real-time animated clock faces** engineered for minimal battery drain.
 
 ---
 
 ## Key Features
 
 - **2.5s Animated Launch Splash** — Custom animated MonoClock orbital ring, red 12-o'clock dot, and sweeping clock hands transitioning smoothly into the gallery.
-- **66 Live AMOLED Clock Faces** across 5 categories:
-  - **Cosmos & Space (27 faces)** — *Bal Hanuman* (reaching to eat the glowing Sun), *Solar Horizon* (live sunrise/sunset arc), *Warp Charge* (36-segment battery gauge), *Solar Spiral* (all 8 planets rotating spirally around the Sun), *Earth & Moon*, *Red Planet (Mars)*, *Ice Giant (Uranus)*, *Neptune Deep*, *Pluto & Charon*, *Saturn Chronos*, *Planetary Orbit*, *Event Horizon*, *Binary Pulsar*, *Comet Sweep*, *Spiral Galaxy*, *Galilean Moons*, *Lunar Phase*, *Astrolabe Dial*, *Solar Corona*, *Perseid Shower*, *Supernova Ring*, *Kepler Orbits*, *Orbital Telemetry*, *Solar Eclipse*, *Moon & Stars*, *Halo Tick Ring*, *Twin Minimal*.
-  - **Dot Matrix & Retro (4 faces)** — *Nothing Dot Stack*, *Nothing Dot Line*, *Retro LED Pixel*, *Wireframe Flip*.
-  - **Analog (11 faces)** — *Horizon Split*, *Scallop Dial*, *Hollow Hands*, *Concentric Dial*, *Spiral Numbers*, *Crescent Ring*, *Half-Dial Arc*, *Dual Time Cards (Local + UTC)*, *Quad Cluster*, *Perimeter Analog*, *Elliptical Dial*.
-  - **Digital (14 faces)** — *Heart Beat*, *Side Edge Vertical*, *Bold Stack*, *Framed Ratio*, *Hairline Stack*, *Left Telemetry*, *Gradient Beam*, *Coral Duo*, *Lime Pill*, *Status Pill*, *Squircle & Scallop*, *Compact Card PM*, *Sage Hairline*, *Pure Rounded*.
-  - **Typography (10 faces)** — *Editorial Quote*, *Vertical Mantra*, *Time in Words*, *Classic Serif*, *Tall Outline*, *Pop Collage*, *Stencil Serif*, *Bubble Stack*, *Brutalist Stack*, *Fade Skyline*.
+- **306 Live AMOLED Clock Faces** across **17 categories** (with live Search & Category filtering):
+  - **Nothing UI Style (20 faces)** — Glyph bars, essential circle, Phone (3) matrix, red dot counter, radar sweep, waveform & diagonal glyph widgets.
+  - **Black Holes (20 faces)** — Gargantua disk, Kerr singularity, Hawking halo, Quasar twin jets, photon ring, wormhole, Schwarzschild grid & Doppler flare.
+  - **Nothing Dot Animals (20 faces)** — Animated 11x9 Nothing-style dot-matrix sprites: Cat, Fox, Wolf, Owl, Deer, Rabbit, Panda, Lion, Bear, Penguin, Dolphin, Turtle, Butterfly, Koala, Tiger, Hedgehog, Frog, Whale, Squirrel & Horse.
+  - **Clouds & Sky (20 faces)** — Cumulus drift, nimbus storm with lightning, sunset cirrus, moonlit stratus, aurora cloud & golden nimbus.
+  - **Water Flowing (20 faces)** — Ocean tide waves, river cascade, expanding pond ripples, waterfall mist & bioluminescent surf.
+  - **Dragon (20 faces)** — Undulating celestial wyrm, fire drake with ember breath, dot dragon, shadow wyvern & golden shenlong.
+  - **Birds (20 faces)** — Flapping flock at dawn, soaring eagle, dot owl, hummingbird hover & phoenix rising.
+  - **Elephants (20 faces)** — Walking tusker, swinging trunk with water spray, baby calf, royal tusker & savanna herd.
+  - **Girl Dancing (20 faces)** — Ballet pointe, classical Kathak, ribbon dance, moonlight waltz & stage spotlight silhouettes.
+  - **Sports (20 faces)** — Football pitch, cricket crease, basketball hoop, F1 telemetry, archery bullseye, swim lanes & tennis court.
+  - **Running (20 faces)** & **Walking (20 faces)** — Articulated animated stride cycles, speed trails, evening strolls & mountain hikes.
+  - **Cosmos & Space (27 faces)** — *Bal Hanuman*, *Solar Horizon*, *Warp Charge*, *Solar Spiral*, *Earth & Moon*, *Red Planet*, *Ice Giant*, *Neptune Deep*, *Pluto & Charon*, *Saturn Chronos*, *Planetary Orbit*, *Event Horizon*, *Binary Pulsar*, *Comet Sweep*, *Spiral Galaxy*, *Galilean Moons*, *Lunar Phase*, *Astrolabe Dial*, and more.
+  - **Dot Matrix & Retro (4)**, **Analog (11)**, **Digital (14)**, and **Typography (10)**.
 - **Full-Screen Live Preview & Customization** — Preview any face at full phone scale, switch accent colors, toggle `12H/24H`, `Seconds`, `Eco Saver`, and `Battery %`, then apply directly.
 - **4 Ways to Apply**:
   1. **Always-On Lock Screensaver (AOD)** (`AodTriggerService`) — Automatically displays your applied clock on `#000000` AMOLED black whenever the screen locks (double-tap to exit, configurable auto-off timer).

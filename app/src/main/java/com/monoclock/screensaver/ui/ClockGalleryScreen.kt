@@ -27,11 +27,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,12 +78,23 @@ fun ClockGalleryScreen(
     onOpenAbout: () -> Unit
 ) {
     var selectedCategory by remember { mutableStateOf(ClockCategory.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val filteredFaces = remember(selectedCategory) {
-        if (selectedCategory == ClockCategory.ALL) {
+    val filteredFaces = remember(selectedCategory, searchQuery) {
+        val byCat = if (selectedCategory == ClockCategory.ALL) {
             ClockCatalog.faces
         } else {
             ClockCatalog.faces.filter { it.category == selectedCategory }
+        }
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            byCat
+        } else {
+            byCat.filter {
+                it.name.contains(q, ignoreCase = true) ||
+                    it.category.label.contains(q, ignoreCase = true) ||
+                    it.subtitle.contains(q, ignoreCase = true)
+            }
         }
     }
     val activeFace = remember(settings.activeFaceId) {
@@ -205,6 +221,56 @@ fun ClockGalleryScreen(
                     onApply = { onQuickApplyFace(activeFace) },
                     onStandby = onLaunchStandby
                 )
+            }
+
+            // Search bar spanning full width
+            item(span = { GridItemSpan(2) }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF111319))
+                        .border(1.dp, Color(0xFF222531), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.52f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = "Search ${ClockCatalog.faces.size} faces (Dragon, Black Hole, Elephant, Nothing...)",
+                                color = Color.White.copy(alpha = 0.42f),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                            cursorBrush = SolidColor(Color(0xFF6EE7B7)),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear search",
+                            tint = Color.White.copy(alpha = 0.6f),
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { searchQuery = "" }
+                        )
+                    }
+                }
             }
 
             // Category Filter Chips spanning full width

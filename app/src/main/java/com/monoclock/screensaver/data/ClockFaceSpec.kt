@@ -4,12 +4,30 @@ import android.graphics.Color
 
 enum class ClockCategory(val label: String) {
     ALL("All"),
+    NOTHING_UI("Nothing UI"),
+    BLACK_HOLES("Black Holes"),
     COSMIC("Cosmos & Space"),
+    CLOUDS("Clouds"),
+    WATER("Water Flow"),
+    DOT_ANIMALS("Dot Animals"),
+    DRAGON("Dragon"),
+    BIRDS("Birds"),
+    ELEPHANTS("Elephants"),
+    GIRL_DANCING("Girl Dancing"),
+    SPORTS("Sports"),
+    RUNNING("Running"),
+    WALKING("Walking"),
     DOT_MATRIX("Dot Matrix"),
     DIGITAL("Digital"),
     ANALOG("Analog"),
     TYPOGRAPHY("Typography")
 }
+
+data class FaceVariantConfig(
+    val themeId: String,
+    val variantIndex: Int,
+    val layoutStyle: Int
+)
 
 data class ClockFaceSpec(
     val id: String,
@@ -17,12 +35,13 @@ data class ClockFaceSpec(
     val subtitle: String,
     val category: ClockCategory,
     val defaultAccent: Int,
-    val supportsSeconds: Boolean = true
+    val supportsSeconds: Boolean = true,
+    val variant: FaceVariantConfig? = null
 )
 
 object ClockCatalog {
     val accentPalette = listOf(
-        AccentOption("Default", 0), // Uses each face's native signature color
+        AccentOption("Default", 0),
         AccentOption("Pure White", Color.WHITE),
         AccentOption("Nothing Red", Color.parseColor("#FF3B30")),
         AccentOption("Acid Lime", Color.parseColor("#D8FF3E")),
@@ -34,7 +53,296 @@ object ClockCatalog {
 
     data class AccentOption(val label: String, val color: Int)
 
-    val faces: List<ClockFaceSpec> = listOf(
+    private fun buildPack(
+        themeId: String,
+        category: ClockCategory,
+        names: List<String>,
+        subtitles: List<String>,
+        accents: List<Int>
+    ): List<ClockFaceSpec> {
+        return names.mapIndexed { idx, title ->
+            ClockFaceSpec(
+                id = "${themeId}_$idx",
+                name = title,
+                subtitle = subtitles[idx % subtitles.size],
+                category = category,
+                defaultAccent = accents[idx % accents.size],
+                supportsSeconds = true,
+                variant = FaceVariantConfig(
+                    themeId = themeId,
+                    variantIndex = idx,
+                    layoutStyle = idx % 5
+                )
+            )
+        }
+    }
+
+    private val nothingUiPack = buildPack(
+        themeId = "nothing_ui",
+        category = ClockCategory.NOTHING_UI,
+        names = listOf(
+            "Glyph Bar", "Phone (3) Matrix", "Essential Circle", "Red Dot Counter",
+            "Dot Grid Horizon", "Nothing Audio Dial", "Glyph Arc", "Dot Flip Card",
+            "Matrix Binary", "Nothing Corner", "Dot Radar Sweep", "Glyph Twin Bars",
+            "Matrix Capsule", "Nothing Brutal", "Dot Ring Pulse", "Glyph Diagonal",
+            "Matrix Telemetry", "Dot Pendulum", "Nothing Studio", "Dot Waveform"
+        ),
+        subtitles = listOf(
+            "Nothing OS glyph bar & 5x7 dot typography",
+            "Pure AMOLED dot-matrix bezel with red signature accent",
+            "Minimalist industrial telemetry with live dot sweep",
+            "Hardware glyph geometry inspired by Nothing UI"
+        ),
+        accents = listOf(
+            Color.parseColor("#FF3B30"), Color.WHITE, Color.parseColor("#FF3B30"),
+            Color.parseColor("#E5E7EB"), Color.parseColor("#FF3B30")
+        )
+    )
+
+    private val blackHolePack = buildPack(
+        themeId = "black_hole",
+        category = ClockCategory.BLACK_HOLES,
+        names = listOf(
+            "Gargantua Disk", "Kerr Singularity", "Hawking Halo", "Quasar Twin Jets",
+            "Photon Ring", "Wormhole Throat", "Tidal Disruption", "Void Horizon",
+            "Einstein Lens", "Singularity Core", "Schwarzschild Grid", "Event Ripple",
+            "Magnetar Vortex", "Accretion Spiral", "Doppler Flare", "Abyssal Shadow",
+            "Pulsar Eclipse", "Antimatter Ring", "Dark Matter Web", "Infinity Void"
+        ),
+        subtitles = listOf(
+            "Relativistic accretion disk around pure #000000 singularity",
+            "Warped spacetime photon ring & glowing gravitational flare",
+            "Spinning Kerr black hole with high-energy polar jets",
+            "Deep cosmic void bending starlight around the clock"
+        ),
+        accents = listOf(
+            Color.parseColor("#FF9456"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#B8A4FF"), Color.parseColor("#FFD166"),
+            Color.parseColor("#FF5C8D")
+        )
+    )
+
+    private val cloudPack = buildPack(
+        themeId = "clouds",
+        category = ClockCategory.CLOUDS,
+        names = listOf(
+            "Cumulus Drift", "Nimbus Storm", "Sunset Cirrus", "Moonlit Stratus",
+            "Aurora Cloud", "Lightning Rift", "Pastel Cloudscape", "Mist Horizon",
+            "Cloud Nine", "Golden Nimbus", "Raindrop Veils", "Twilight Puff",
+            "Starry Cloudbed", "Monolith Cloud", "Silver Lining", "Stratosphere",
+            "Cotton Sky", "Thunderhead", "Dawn Mist", "Floating Isles"
+        ),
+        subtitles = listOf(
+            "Layered drifting clouds gliding softly over pure AMOLED night",
+            "Animated sky puffs with subtle lightning or moonlight glow",
+            "Minimalist atmospheric cloud layers framing live time"
+        ),
+        accents = listOf(
+            Color.parseColor("#DCE7FF"), Color.parseColor("#B8A4FF"),
+            Color.parseColor("#FF9E7D"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#FFD166")
+        )
+    )
+
+    private val waterPack = buildPack(
+        themeId = "water",
+        category = ClockCategory.WATER,
+        names = listOf(
+            "Ocean Tide", "River Cascade", "Ripple Pond", "Rainy Ripples",
+            "Waterfall Mist", "Abyssal Current", "Tidal Wave", "Crystal Stream",
+            "Koi Ripples", "Bioluminescent Surf", "Tsunami Arc", "Raindrop Rings",
+            "Lagoon Flow", "Glacier Melt", "Whirlpool Vortex", "Seafoam Crest",
+            "Deep Trench", "Monsoon Surge", "Brook Pebble", "Liquid Mercury"
+        ),
+        subtitles = listOf(
+            "Flowing sinusoidal ocean waves & glistening droplets",
+            "Expanding concentric water ripples on pure black pond",
+            "Fluid stream currents with bioluminescent highlights"
+        ),
+        accents = listOf(
+            Color.parseColor("#4FA3FF"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#6EE7B7"), Color.parseColor("#93C5FD"),
+            Color.parseColor("#38BDF8")
+        )
+    )
+
+    private val dotAnimalsPack = buildPack(
+        themeId = "dot_animal",
+        category = ClockCategory.DOT_ANIMALS,
+        names = listOf(
+            "Dot Cat", "Dot Fox", "Dot Wolf", "Dot Owl",
+            "Dot Deer", "Dot Rabbit", "Dot Panda", "Dot Lion",
+            "Dot Bear", "Dot Penguin", "Dot Dolphin", "Dot Turtle",
+            "Dot Butterfly", "Dot Koala", "Dot Tiger", "Dot Hedgehog",
+            "Dot Frog", "Dot Whale", "Dot Squirrel", "Dot Horse"
+        ),
+        subtitles = listOf(
+            "Nothing-style animated dot-matrix creature companion",
+            "Pure AMOLED dot-grid animal sprite with live motion",
+            "Playful dot-matrix wildlife paired with crisp digital clock"
+        ),
+        accents = listOf(
+            Color.WHITE, Color.parseColor("#FF3B30"),
+            Color.parseColor("#FFD166"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#FF9E7D")
+        )
+    )
+
+    private val dragonPack = buildPack(
+        themeId = "dragon",
+        category = ClockCategory.DRAGON,
+        names = listOf(
+            "Celestial Wyrm", "Fire Drake", "Dot Dragon", "Shadow Wyvern",
+            "Golden Shenlong", "Ice Dragon", "Storm Leviathan", "Twin Dragons",
+            "Crimson Scale", "Smoke Serpent", "Eclipse Dragon", "Emerald Wyrm",
+            "Void Dragon", "Jade Guardian", "Ember Breath", "Frost Wing",
+            "Obsidian Dragon", "Sky Serpent", "Imperial Coil", "Flame Ring"
+        ),
+        subtitles = listOf(
+            "Undulating mythic dragon with glowing ember particles",
+            "Animated winged wyrm framing pure AMOLED time",
+            "Coiled celestial dragon gliding across starry void"
+        ),
+        accents = listOf(
+            Color.parseColor("#FF5733"), Color.parseColor("#FFD166"),
+            Color.parseColor("#7FE5FF"), Color.parseColor("#6EE7B7"),
+            Color.parseColor("#B8A4FF")
+        )
+    )
+
+    private val birdsPack = buildPack(
+        themeId = "birds",
+        category = ClockCategory.BIRDS,
+        names = listOf(
+            "Flock at Dawn", "Soaring Eagle", "Dot Owl Flight", "Hummingbird Hover",
+            "Phoenix Rising", "Crane Flight", "Swallow Swoop", "Flamingo Dusk",
+            "Crow Silhouette", "Seagull Tide", "Peacock Plume", "Kingfisher Dive",
+            "Sparrow Hop", "Falcon Stoop", "Swan Lake", "Albatross Glide",
+            "Parrot Crest", "Pelican Wing", "Starling Swirl", "Peace Dove"
+        ),
+        subtitles = listOf(
+            "Graceful flapping birds gliding across minimalist sky",
+            "Animated avian silhouettes & feather trails on OLED black",
+            "Soaring flock tracking real-time motion"
+        ),
+        accents = listOf(
+            Color.WHITE, Color.parseColor("#FFD166"),
+            Color.parseColor("#FF9E7D"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#6EE7B7")
+        )
+    )
+
+    private val elephantsPack = buildPack(
+        themeId = "elephant",
+        category = ClockCategory.ELEPHANTS,
+        names = listOf(
+            "Savanna Herd", "Baby Elephant", "Dot Jumbo", "Royal Tusker",
+            "Moonlit Trunk", "Waterhole Splash", "Sunset March", "Lotus Elephant",
+            "Origami Jumbo", "Sacred Tusker", "Misty Forest", "Golden Calf",
+            "Starlight Herd", "Tribal Giant", "Trunk Spray", "Oasis Walk",
+            "Monsoon Jumbo", "Ivory Crest", "Jungle Giant", "Temple Tusker"
+        ),
+        subtitles = listOf(
+            "Animated elephant silhouette with swinging trunk & stride",
+            "Gentle giant marching under starlight & moon phases",
+            "Playful elephant calf with water-spray particles"
+        ),
+        accents = listOf(
+            Color.parseColor("#E8C589"), Color.WHITE,
+            Color.parseColor("#7FE5FF"), Color.parseColor("#FF9E7D"),
+            Color.parseColor("#B8A4FF")
+        )
+    )
+
+    private val girlDancingPack = buildPack(
+        themeId = "girl_dancing",
+        category = ClockCategory.GIRL_DANCING,
+        names = listOf(
+            "Ballet Pointe", "Classical Kathak", "Moonlight Waltz", "Hip-Hop Groove",
+            "Salsa Spin", "Contemporary Flow", "Disco Neon", "Ribbon Dance",
+            "Flamenco Arc", "Mudra Grace", "Rain Dance", "Firefly Twirl",
+            "Sufi Whirl", "Tap Rhythm", "Stage Spotlight", "Dot Dancer",
+            "Aerial Silk", "Sunset Pirouette", "Starlight Sway", "Jazz Leap"
+        ),
+        subtitles = listOf(
+            "Graceful animated dancing silhouette under soft spotlight",
+            "Flowing ribbon & rhythmic dance motion on AMOLED black",
+            "Expressive choreography synced to live time"
+        ),
+        accents = listOf(
+            Color.parseColor("#FF9E7D"), Color.parseColor("#B8A4FF"),
+            Color.parseColor("#FFD166"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#FF6B9D")
+        )
+    )
+
+    private val sportsPack = buildPack(
+        themeId = "sports",
+        category = ClockCategory.SPORTS,
+        names = listOf(
+            "Football Pitch", "Cricket Crease", "Basketball Hoop", "Tennis Court",
+            "F1 Telemetry", "Boxing Ring", "Swim Lanes", "Cycling Peloton",
+            "Archery Target", "Golf Green", "Chess Gambit", "Badminton Shuttle",
+            "Baseball Diamond", "Hockey Rink", "Skate Halfpipe", "Formula Lap",
+            "Gym Chrono", "Marathon Split", "Stadium Lights", "Trophy Podium"
+        ),
+        subtitles = listOf(
+            "Dynamic sports arena geometry with live ball/racer motion",
+            "Precision scoreboard & athletic telemetry on pure black",
+            "Animated stadium lines & live sports pulse"
+        ),
+        accents = listOf(
+            Color.parseColor("#D8FF3E"), Color.parseColor("#FF3B30"),
+            Color.parseColor("#7FE5FF"), Color.parseColor("#6EE7B7"),
+            Color.parseColor("#FFD166")
+        )
+    )
+
+    private val runningPack = buildPack(
+        themeId = "running",
+        category = ClockCategory.RUNNING,
+        names = listOf(
+            "Sprint Track", "Neon Runner", "Trail Dash", "Marathon Pace",
+            "Hurdle Leap", "City Jogger", "Night Stride", "Relay Baton",
+            "Hill Climb", "Track Oval", "Tempo Run", "Dusk Sprinter",
+            "Treadmill Pulse", "Forest Trail", "Sunset Mile", "Cadence Dot",
+            "Cross Country", "Pacer Light", "Urban Dash", "Wind Runner"
+        ),
+        subtitles = listOf(
+            "Animated sprinting runner stride & velocity track",
+            "High-energy cadence rhythm with glowing speed streaks",
+            "Dynamic running silhouette across AMOLED track"
+        ),
+        accents = listOf(
+            Color.parseColor("#D8FF3E"), Color.parseColor("#FF5733"),
+            Color.parseColor("#6EE7B7"), Color.parseColor("#7FE5FF"),
+            Color.WHITE
+        )
+    )
+
+    private val walkingPack = buildPack(
+        themeId = "walking",
+        category = ClockCategory.WALKING,
+        names = listOf(
+            "Evening Stroll", "Moonlit Walk", "Dot Pedestrian", "Rainy Walk",
+            "Park Path", "Nordic Stride", "Beach Walk", "Mountain Hike",
+            "Quiet Steps", "Zen Walk", "Midnight Wander", "Skyline Stroll",
+            "Step Rhythm", "Autumn Walk", "Bridge Crossing", "Morning Brisk",
+            "Meadow Walk", "Neon Pavement", "Lantern Walk", "Starlight Step"
+        ),
+        subtitles = listOf(
+            "Calm animated walking silhouette with rhythmic footsteps",
+            "Relaxed evening stroll under stars & city horizon",
+            "Minimalist mindful walking motion on pure OLED black"
+        ),
+        accents = listOf(
+            Color.parseColor("#B8A4FF"), Color.parseColor("#6EE7B7"),
+            Color.parseColor("#FFD166"), Color.WHITE,
+            Color.parseColor("#7FE5FF")
+        )
+    )
+
+    private val coreFaces: List<ClockFaceSpec> = listOf(
         // --- COSMOS & PLANETARY (FEATURED ANIMATED FACES) ---
         ClockFaceSpec(
             id = "bal_hanuman_sun",
@@ -46,7 +354,7 @@ object ClockCatalog {
         ClockFaceSpec(
             id = "solar_horizon_weather",
             name = "Solar Horizon",
-            subtitle = "Live sunrise/sunset arc & weather temperature pill",
+            subtitle = "Live sunrise/sunset arc & solar phase pill",
             category = ClockCategory.COSMIC,
             defaultAccent = Color.parseColor("#FFD166")
         ),
@@ -507,6 +815,22 @@ object ClockCatalog {
             defaultAccent = Color.WHITE
         )
     )
+
+    val faces: List<ClockFaceSpec> = buildList {
+        addAll(coreFaces)
+        addAll(nothingUiPack)
+        addAll(blackHolePack)
+        addAll(cloudPack)
+        addAll(waterPack)
+        addAll(dotAnimalsPack)
+        addAll(dragonPack)
+        addAll(birdsPack)
+        addAll(elephantsPack)
+        addAll(girlDancingPack)
+        addAll(sportsPack)
+        addAll(runningPack)
+        addAll(walkingPack)
+    }
 
     fun findById(id: String): ClockFaceSpec =
         faces.firstOrNull { it.id == id } ?: faces.first()

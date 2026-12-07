@@ -2,6 +2,7 @@ package com.monoclock.screensaver.engine
 
 import android.graphics.Canvas
 import android.graphics.Color
+import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockSettings
 import com.monoclock.screensaver.service.NowPlayingState
 import kotlin.math.abs
@@ -60,11 +61,31 @@ class ClockFaceRenderer {
             canvas.scale(0.86f, 0.86f, width * 0.5f, height * 0.5f)
         }
 
-        val drawn = CosmosPlanetaryRenderers.draw(faceId, canvas, state, primitives) ||
-            CosmosPlanetaryRenderers2.draw(faceId, canvas, state, primitives) ||
-            DotAndDigitalRenderers.draw(faceId, canvas, state, primitives) ||
-            AnalogRenderers.draw(faceId, canvas, state, primitives) ||
-            TypographyAndCosmicRenderers.draw(faceId, canvas, state, primitives)
+        val spec = ClockCatalog.findById(faceId)
+        val variant = spec.variant
+        val drawn = if (variant != null) {
+            when (variant.themeId) {
+                "nothing_ui" -> { NothingAndBlackHoleRenderers.drawNothingUi(variant.variantIndex, canvas, state, primitives); true }
+                "black_hole" -> { NothingAndBlackHoleRenderers.drawBlackHole(variant.variantIndex, canvas, state, primitives); true }
+                "clouds" -> { NatureAndMotionRenderers.drawClouds(variant.variantIndex, canvas, state, primitives); true }
+                "water" -> { NatureAndMotionRenderers.drawWater(variant.variantIndex, canvas, state, primitives); true }
+                "sports" -> { NatureAndMotionRenderers.drawSports(variant.variantIndex, canvas, state, primitives); true }
+                "running" -> { NatureAndMotionRenderers.drawRunnerOrWalker(true, variant.variantIndex, canvas, state, primitives); true }
+                "walking" -> { NatureAndMotionRenderers.drawRunnerOrWalker(false, variant.variantIndex, canvas, state, primitives); true }
+                "dot_animal" -> { CreatureAndDanceRenderers.drawDotAnimal(variant.variantIndex, canvas, state, primitives); true }
+                "dragon" -> { CreatureAndDanceRenderers.drawDragon(variant.variantIndex, canvas, state, primitives); true }
+                "birds" -> { CreatureAndDanceRenderers.drawBirds(variant.variantIndex, canvas, state, primitives); true }
+                "elephant" -> { CreatureAndDanceRenderers.drawElephant(variant.variantIndex, canvas, state, primitives); true }
+                "girl_dancing" -> { CreatureAndDanceRenderers.drawGirlDancing(variant.variantIndex, canvas, state, primitives); true }
+                else -> false
+            }
+        } else {
+            CosmosPlanetaryRenderers.draw(faceId, canvas, state, primitives) ||
+                CosmosPlanetaryRenderers2.draw(faceId, canvas, state, primitives) ||
+                DotAndDigitalRenderers.draw(faceId, canvas, state, primitives) ||
+                AnalogRenderers.draw(faceId, canvas, state, primitives) ||
+                TypographyAndCosmicRenderers.draw(faceId, canvas, state, primitives)
+        }
 
         if (!drawn) {
             DotAndDigitalRenderers.draw("nothing_dot_stacked", canvas, state, primitives)
