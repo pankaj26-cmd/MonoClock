@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bolt
@@ -383,12 +385,17 @@ fun SettingsBottomSheet(
             )
 
             SettingsSwitchRow(
-                title = "Solar Horizon Phase Pill",
-                subtitle = "Offline astronomical dawn, solar day, golden hour, and night sky indicator.",
+                title = "City & Weather HUD Pill",
+                subtitle = "Shows your city, temperature & sky/weather icon at top of screen.",
                 checked = settings.showWeatherPill,
                 onCheckedChange = { checked ->
                     onUpdate { it.copy(showWeatherPill = checked) }
                 }
+            )
+
+            WeatherCityHudEditor(
+                settings = settings,
+                onUpdate = onUpdate
             )
 
             SettingsSwitchRow(
@@ -571,7 +578,15 @@ fun SettingsBottomSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { onUpdate { it.copy(accentColorIndex = idx) } }
+                            .clickable {
+                                onUpdate { cur ->
+                                    if (idx == 0) {
+                                        cur.copy(accentColorIndex = 0, faceAccentOverrides = emptyMap())
+                                    } else {
+                                        cur.copy(accentColorIndex = idx)
+                                    }
+                                }
+                            }
                             .padding(4.dp)
                     ) {
                         Box(
@@ -681,6 +696,131 @@ private fun SettingsSwitchRow(
                 uncheckedThumbColor = Color.White.copy(alpha = 0.7f),
                 uncheckedTrackColor = Color(0xFF232530)
             )
+        )
+    }
+}
+
+@Composable
+internal fun WeatherCityHudEditor(
+    settings: ClockSettings,
+    onUpdate: ((ClockSettings) -> ClockSettings) -> Unit
+) {
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedBorderColor = Color(0xFF6EE7B7),
+        unfocusedBorderColor = Color(0xFF2B2F3C),
+        focusedLabelColor = Color(0xFF6EE7B7),
+        unfocusedLabelColor = Color.White.copy(alpha = 0.55f),
+        cursorColor = Color(0xFF6EE7B7)
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF14161D))
+            .border(1.dp, Color(0xFF252834), RoundedCornerShape(16.dp))
+            .padding(12.dp)
+    ) {
+        Text(
+            text = "City Name, Weather & Personal Note",
+            color = Color(0xFF6EE7B7),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = settings.cityName,
+                onValueChange = { v -> onUpdate { it.copy(cityName = v.take(22), showWeatherPill = true) } },
+                label = { Text("City Name", fontSize = 11.sp) },
+                placeholder = { Text("e.g. Tokyo", fontSize = 12.sp) },
+                singleLine = true,
+                colors = fieldColors,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1.35f)
+            )
+            OutlinedTextField(
+                value = settings.weatherTemp,
+                onValueChange = { v -> onUpdate { it.copy(weatherTemp = v.take(10), showWeatherPill = true) } },
+                label = { Text("Temp", fontSize = 11.sp) },
+                placeholder = { Text("24°C", fontSize = 12.sp) },
+                singleLine = true,
+                colors = fieldColors,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(0.85f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val quickCities = listOf("New Delhi", "Mumbai", "Tokyo", "London", "New York", "Dubai", "Paris")
+            itemsIndexed(quickCities) { _, city ->
+                val active = settings.cityName.equals(city, ignoreCase = true)
+                HudChip(
+                    label = city,
+                    selected = active,
+                    onClick = { onUpdate { it.copy(cityName = if (active) "" else city, showWeatherPill = true) } }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val conditions = listOf(
+                "AUTO" to "Auto Sky",
+                "SUNNY" to "Sunny",
+                "CLOUDY" to "Cloudy",
+                "RAIN" to "Rain",
+                "STORM" to "Storm",
+                "SNOW" to "Snow",
+                "NIGHT" to "Night"
+            )
+            itemsIndexed(conditions) { _, (code, label) ->
+                val active = settings.weatherCondition == code
+                HudChip(
+                    label = label,
+                    selected = active,
+                    onClick = { onUpdate { it.copy(weatherCondition = code, showWeatherPill = true) } }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = settings.customTagline,
+            onValueChange = { v -> onUpdate { it.copy(customTagline = v.take(28)) } },
+            label = { Text("Personal Label / Quote (Optional)", fontSize = 11.sp) },
+            placeholder = { Text("e.g. Stay Focused / Your Name", fontSize = 12.sp) },
+            singleLine = true,
+            colors = fieldColors,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun HudChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) Color.White else Color(0xFF1D202A))
+            .border(1.dp, if (selected) Color.White else Color(0xFF2D3140), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) Color.Black else Color.White.copy(alpha = 0.78f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium
         )
     }
 }

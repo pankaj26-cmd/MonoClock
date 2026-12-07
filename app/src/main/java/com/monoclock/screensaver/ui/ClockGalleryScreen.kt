@@ -19,12 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -68,6 +72,12 @@ import com.monoclock.screensaver.data.ClockSettings
 fun ClockGalleryScreen(
     settings: ClockSettings,
     tick: LiveTickSnapshot,
+    selectedCategory: ClockCategory,
+    onSelectCategory: (ClockCategory) -> Unit,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState(),
+    categoryRowState: LazyListState = rememberLazyListState(),
     isAodActive: Boolean,
     isWallpaperActive: Boolean,
     isScreensaverActive: Boolean,
@@ -77,9 +87,6 @@ fun ClockGalleryScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
-    var selectedCategory by remember { mutableStateOf(ClockCategory.ALL) }
-    var searchQuery by remember { mutableStateOf("") }
-
     val filteredFaces = remember(selectedCategory, searchQuery) {
         val byCat = if (selectedCategory == ClockCategory.ALL) {
             ClockCatalog.faces
@@ -200,8 +207,9 @@ fun ClockGalleryScreen(
             }
         }
 
-        // Scrollable Gallery Grid
+        // Scrollable Gallery Grid (retains scroll position across preview back-navigation)
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -253,7 +261,7 @@ fun ClockGalleryScreen(
                         }
                         BasicTextField(
                             value = searchQuery,
-                            onValueChange = { searchQuery = it },
+                            onValueChange = onSearchQueryChange,
                             singleLine = true,
                             textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
                             cursorBrush = SolidColor(Color(0xFF6EE7B7)),
@@ -267,7 +275,7 @@ fun ClockGalleryScreen(
                             tint = Color.White.copy(alpha = 0.6f),
                             modifier = Modifier
                                 .size(18.dp)
-                                .clickable { searchQuery = "" }
+                                .clickable { onSearchQueryChange("") }
                         )
                     }
                 }
@@ -276,6 +284,7 @@ fun ClockGalleryScreen(
             // Category Filter Chips spanning full width
             item(span = { GridItemSpan(2) }) {
                 LazyRow(
+                    state = categoryRowState,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(vertical = 2.dp)
                 ) {
@@ -298,7 +307,7 @@ fun ClockGalleryScreen(
                                     if (isSelected) Color.White else Color(0xFF242733),
                                     RoundedCornerShape(999.dp)
                                 )
-                                .clickable { selectedCategory = category }
+                                .clickable { onSelectCategory(category) }
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(

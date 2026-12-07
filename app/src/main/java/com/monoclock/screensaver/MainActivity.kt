@@ -19,6 +19,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -36,6 +38,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.monoclock.screensaver.data.ClockCategory
 import com.monoclock.screensaver.data.ClockFaceSpec
 import com.monoclock.screensaver.data.ClockPreferences
 import com.monoclock.screensaver.service.AodTriggerService
@@ -76,6 +79,10 @@ private fun MonoClockApp() {
     var applyTargetFace by remember { mutableStateOf<ClockFaceSpec?>(null) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showAboutSheet by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf(ClockCategory.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
+    val galleryGridState = rememberLazyGridState()
+    val categoryRowState = rememberLazyListState()
     val versionInfo = remember(context) { AppShareHelper.getAppVersionInfo(context) }
 
     var isAodActive by remember { mutableStateOf(SystemApplyHelper.isAodActive(context)) }
@@ -159,6 +166,17 @@ private fun MonoClockApp() {
                     ClockGalleryScreen(
                         settings = settings,
                         tick = tick,
+                        selectedCategory = selectedCategory,
+                        onSelectCategory = { nextCat ->
+                            if (selectedCategory != nextCat) {
+                                selectedCategory = nextCat
+                                scope.launch { galleryGridState.scrollToItem(0) }
+                            }
+                        },
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        gridState = galleryGridState,
+                        categoryRowState = categoryRowState,
                         isAodActive = isAodActive,
                         isWallpaperActive = isWallpaperActive,
                         isScreensaverActive = isScreensaverActive,

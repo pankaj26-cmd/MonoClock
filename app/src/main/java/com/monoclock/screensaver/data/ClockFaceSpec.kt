@@ -11,6 +11,7 @@ enum class ClockCategory(val label: String) {
     WATER("Water Flow"),
     DOT_ANIMALS("Dot Animals"),
     DRAGON("Dragon"),
+    GODZILLA("Godzilla"),
     BIRDS("Birds"),
     ELEPHANTS("Elephants"),
     GIRL_DANCING("Girl Dancing"),
@@ -207,6 +208,28 @@ object ClockCatalog {
             Color.parseColor("#FF5733"), Color.parseColor("#FFD166"),
             Color.parseColor("#7FE5FF"), Color.parseColor("#6EE7B7"),
             Color.parseColor("#B8A4FF")
+        )
+    )
+
+    private val godzillaPack = buildPack(
+        themeId = "godzilla",
+        category = ClockCategory.GODZILLA,
+        names = listOf(
+            "Atomic Breath", "Tokyo Night", "Neon Dorsal Fins", "Kaiju Roar",
+            "Titan Shadow", "Reactor Core", "Pacific Horizon", "Plasma Spine",
+            "Mecha Grid", "Midnight Kaiju", "Meltdown Ember", "Storm Titan",
+            "Orbital Kaiju", "Skyline Monster", "Dot Kaiju", "Crimson Charge",
+            "Deep Trench", "Shockwave Roar", "Cyber Dorsal", "King of Monsters"
+        ),
+        subtitles = listOf(
+            "Towering Godzilla silhouette with glowing atomic dorsal fins",
+            "Kaiju heat-beam blast & glowing cyan/amber reactor spine",
+            "King of the Monsters overlooking pure AMOLED city horizon"
+        ),
+        accents = listOf(
+            Color.parseColor("#38BDF8"), Color.parseColor("#6EE7B7"),
+            Color.parseColor("#FF5733"), Color.parseColor("#7FE5FF"),
+            Color.parseColor("#FFD166")
         )
     )
 
@@ -824,6 +847,7 @@ object ClockCatalog {
         addAll(waterPack)
         addAll(dotAnimalsPack)
         addAll(dragonPack)
+        addAll(godzillaPack)
         addAll(birdsPack)
         addAll(elephantsPack)
         addAll(girlDancingPack)

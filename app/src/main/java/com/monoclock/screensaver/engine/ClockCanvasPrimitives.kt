@@ -308,20 +308,25 @@ class ClockCanvasPrimitives {
         yRatio: Float = 0.88f,
         includeDate: Boolean = false
     ) {
-        if (!state.showBattery && (!includeDate || !state.showDate)) return
+        if (!state.showBattery && !state.showSeconds && (!includeDate || !state.showDate)) return
         val u = state.unit
         val y = state.height * yRatio + state.shiftY
         textPaint.typeface = sansMedium
         textPaint.textSize = u * 0.034f
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.color = Color.argb(150, 255, 255, 255)
+        textPaint.color = Color.argb(165, 255, 255, 255)
 
         val parts = buildString {
             if (includeDate && state.showDate) {
                 append(state.dateUpper)
-                if (state.showBattery) append("  •  ")
+            }
+            if (state.showSeconds) {
+                if (isNotEmpty()) append("  •  ")
+                append(state.ssStr)
+                append("s")
             }
             if (state.showBattery) {
+                if (isNotEmpty()) append("  •  ")
                 append(state.batteryPercent)
                 append("%")
                 if (state.isCharging) append(" ⚡")

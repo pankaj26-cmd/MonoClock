@@ -35,6 +35,7 @@ data class ClockSettings(
     val burnInShift: Boolean = true,
     val screensaverBrightness: Float = 0.72f,
     val accentColorIndex: Int = 0,
+    val faceAccentOverrides: Map<String, Int> = emptyMap(),
     val aodEnabled: Boolean = false,
     val aodAutoOffMinutes: Int = 15,
     val lockScreenTapToShow: Boolean = true,
@@ -45,14 +46,22 @@ data class ClockSettings(
     val showWeatherPill: Boolean = true,
     val warpChargeRing: Boolean = true,
     val pocketGuard: Boolean = true,
-    val spatialParallax: Boolean = true
+    val spatialParallax: Boolean = true,
+    val cityName: String = "",
+    val weatherCondition: String = "AUTO",
+    val weatherTemp: String = "",
+    val customTagline: String = ""
 ) {
     val ultraBatterySaver: Boolean
         get() = powerMode == ClockPowerMode.ULTRA_1M
 
+    fun accentIndexForFace(faceId: String): Int =
+        faceAccentOverrides[faceId] ?: accentColorIndex
+
     fun resolveAccent(face: ClockFaceSpec): Int {
-        return if (accentColorIndex in 1 until ClockCatalog.accentPalette.size) {
-            ClockCatalog.accentPalette[accentColorIndex].color
+        val idx = faceAccentOverrides[face.id] ?: accentColorIndex
+        return if (idx in 1 until ClockCatalog.accentPalette.size) {
+            ClockCatalog.accentPalette[idx].color
         } else {
             face.defaultAccent
         }
@@ -100,6 +109,7 @@ class ClockPreferences private constructor(private val appContext: Context) {
             burnInShift = prefs.getBoolean(KEY_BURN_IN_SHIFT, true),
             screensaverBrightness = prefs.getFloat(KEY_BRIGHTNESS, 0.72f).coerceIn(0.10f, 1.0f),
             accentColorIndex = prefs.getInt(KEY_ACCENT_INDEX, 0),
+            faceAccentOverrides = decodeOverrides(prefs.getString(KEY_FACE_ACCENTS, "") ?: ""),
             aodEnabled = prefs.getBoolean(KEY_AOD_ENABLED, false),
             aodAutoOffMinutes = prefs.getInt(KEY_AOD_AUTO_OFF, 15),
             lockScreenTapToShow = prefs.getBoolean(KEY_LOCK_TAP_SHOW, true),
@@ -110,7 +120,11 @@ class ClockPreferences private constructor(private val appContext: Context) {
             showWeatherPill = prefs.getBoolean(KEY_SHOW_WEATHER_PILL, true),
             warpChargeRing = prefs.getBoolean(KEY_WARP_CHARGE_RING, true),
             pocketGuard = prefs.getBoolean(KEY_POCKET_GUARD, true),
-            spatialParallax = prefs.getBoolean(KEY_SPATIAL_PARALLAX, true)
+            spatialParallax = prefs.getBoolean(KEY_SPATIAL_PARALLAX, true),
+            cityName = prefs.getString(KEY_CITY_NAME, "") ?: "",
+            weatherCondition = prefs.getString(KEY_WEATHER_COND, "AUTO") ?: "AUTO",
+            weatherTemp = prefs.getString(KEY_WEATHER_TEMP, "") ?: "",
+            customTagline = prefs.getString(KEY_CUSTOM_TAGLINE, "") ?: ""
         )
     }
 
@@ -132,6 +146,7 @@ class ClockPreferences private constructor(private val appContext: Context) {
             .putBoolean(KEY_BURN_IN_SHIFT, next.burnInShift)
             .putFloat(KEY_BRIGHTNESS, next.screensaverBrightness)
             .putInt(KEY_ACCENT_INDEX, next.accentColorIndex)
+            .putString(KEY_FACE_ACCENTS, encodeOverrides(next.faceAccentOverrides))
             .putBoolean(KEY_AOD_ENABLED, next.aodEnabled)
             .putInt(KEY_AOD_AUTO_OFF, next.aodAutoOffMinutes)
             .putBoolean(KEY_LOCK_TAP_SHOW, next.lockScreenTapToShow)
@@ -143,6 +158,10 @@ class ClockPreferences private constructor(private val appContext: Context) {
             .putBoolean(KEY_WARP_CHARGE_RING, next.warpChargeRing)
             .putBoolean(KEY_POCKET_GUARD, next.pocketGuard)
             .putBoolean(KEY_SPATIAL_PARALLAX, next.spatialParallax)
+            .putString(KEY_CITY_NAME, next.cityName)
+            .putString(KEY_WEATHER_COND, next.weatherCondition)
+            .putString(KEY_WEATHER_TEMP, next.weatherTemp)
+            .putString(KEY_CUSTOM_TAGLINE, next.customTagline)
             .commit()
         _settings.value = next
         notifyServices()
@@ -153,6 +172,26 @@ class ClockPreferences private constructor(private val appContext: Context) {
             setPackage(appContext.packageName)
         }
         appContext.sendBroadcast(intent)
+    }
+
+    private fun decodeOverrides(raw: String): Map<String, Int> {
+        if (raw.isBlank()) return emptyMap()
+        val out = LinkedHashMap<String, Int>()
+        raw.split(';').forEach { entry ->
+            val parts = entry.split('=')
+            if (parts.size == 2) {
+                val idx = parts[1].toIntOrNull()
+                if (idx != null && parts[0].isNotBlank()) {
+                    out[parts[0]] = idx
+                }
+            }
+        }
+        return out
+    }
+
+    private fun encodeOverrides(map: Map<String, Int>): String {
+        if (map.isEmpty()) return ""
+        return map.entries.joinToString(";") { "${it.key}=${it.value}" }
     }
 
     companion object {
@@ -168,6 +207,7 @@ class ClockPreferences private constructor(private val appContext: Context) {
         private const val KEY_BURN_IN_SHIFT = "burn_in_shift"
         private const val KEY_BRIGHTNESS = "screensaver_brightness"
         private const val KEY_ACCENT_INDEX = "accent_index"
+        private const val KEY_FACE_ACCENTS = "face_accent_overrides"
         private const val KEY_AOD_ENABLED = "aod_enabled"
         private const val KEY_AOD_AUTO_OFF = "aod_auto_off_minutes"
         private const val KEY_LOCK_TAP_SHOW = "lock_screen_tap_to_show"
@@ -179,6 +219,10 @@ class ClockPreferences private constructor(private val appContext: Context) {
         private const val KEY_WARP_CHARGE_RING = "warp_charge_ring"
         private const val KEY_POCKET_GUARD = "pocket_guard"
         private const val KEY_SPATIAL_PARALLAX = "spatial_parallax"
+        private const val KEY_CITY_NAME = "city_name"
+        private const val KEY_WEATHER_COND = "weather_condition"
+        private const val KEY_WEATHER_TEMP = "weather_temp"
+        private const val KEY_CUSTOM_TAGLINE = "custom_tagline"
 
         @Volatile
         private var instance: ClockPreferences? = null

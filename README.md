@@ -1,19 +1,20 @@
-# MonoClock v3.0.0 — AMOLED Live Clock & Low-Battery Screensaver
+# MonoClock v3.1.0 — AMOLED Live Clock & Low-Battery Screensaver
 
-**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **306 real-time animated clock faces** engineered for minimal battery drain.
+**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **326 real-time animated clock faces** engineered for minimal battery drain.
 
 ---
 
 ## Key Features
 
 - **2.5s Animated Launch Splash** — Custom animated MonoClock orbital ring, red 12-o'clock dot, and sweeping clock hands transitioning smoothly into the gallery.
-- **306 Live AMOLED Clock Faces** across **17 categories** (with live Search & Category filtering):
-  - **Nothing UI Style (20 faces)** — Glyph bars, essential circle, Phone (3) matrix, red dot counter, radar sweep, waveform & diagonal glyph widgets.
+- **326 Live AMOLED Clock Faces** across **18 categories** (with live Search, Category filtering, and per-face accent color customization):
+  - **Nothing UI Style (20 faces)** — Glyph bars, essential circle, Phone (3) matrix, red dot counter, radar sweep, waveform & diagonal glyph widgets across 5 distinct clock layouts.
   - **Black Holes (20 faces)** — Gargantua disk, Kerr singularity, Hawking halo, Quasar twin jets, photon ring, wormhole, Schwarzschild grid & Doppler flare.
+  - **Godzilla Kaiju (20 faces)** — Towering Godzilla silhouette with glowing atomic dorsal fins, heat-breath plasma beam & city skyline variants.
+  - **Dragon (20 faces)** — Realistic winged anatomical dragon with horned skull, webbed bat-wings, barbed tail & roaring fire breath.
   - **Nothing Dot Animals (20 faces)** — Animated 11x9 Nothing-style dot-matrix sprites: Cat, Fox, Wolf, Owl, Deer, Rabbit, Panda, Lion, Bear, Penguin, Dolphin, Turtle, Butterfly, Koala, Tiger, Hedgehog, Frog, Whale, Squirrel & Horse.
   - **Clouds & Sky (20 faces)** — Cumulus drift, nimbus storm with lightning, sunset cirrus, moonlit stratus, aurora cloud & golden nimbus.
   - **Water Flowing (20 faces)** — Ocean tide waves, river cascade, expanding pond ripples, waterfall mist & bioluminescent surf.
-  - **Dragon (20 faces)** — Undulating celestial wyrm, fire drake with ember breath, dot dragon, shadow wyvern & golden shenlong.
   - **Birds (20 faces)** — Flapping flock at dawn, soaring eagle, dot owl, hummingbird hover & phoenix rising.
   - **Elephants (20 faces)** — Walking tusker, swinging trunk with water spray, baby calf, royal tusker & savanna herd.
   - **Girl Dancing (20 faces)** — Ballet pointe, classical Kathak, ribbon dance, moonlight waltz & stage spotlight silhouettes.
@@ -33,7 +34,7 @@
   - **Pocket Guard (`PocketProximityGuard`)** — Hardware proximity interrupt puts AOD to sleep automatically if covered > 1.5s in a pocket or face-down.
 - **AMOLED Overlays & 100% Offline Privacy**:
   - **Edge-Glow Charging Rim (`EnhancementOverlays`)** — Neon AMOLED edge glow while charging (zero notification access required).
-  - **Solar Horizon Phase Pill (`WeatherSolarRepository`)** — 100% offline astronomical dawn, solar day, golden hour, and night sky indicator (no location or internet permission required).
+  - **Custom City, Weather & Personal Note HUD (`EnhancementOverlays`)** — Add your city name, temperature, sky/weather icon (`Sunny`, `Cloudy`, `Rain`, `Storm`, `Snow`, `Night`, or automatic offline solar horizon), and personal label cleanly to any clock face with zero internet or location permissions required.
   - **Warp Charge Telemetry** — Live fast-charge percentage indicator when plugged in.
   - **Play Protect Safe Permissions** — No `NotificationListenerService`, no SMS, no Location, and no `INTERNET` permission.
 - **About & Share APK** (`AboutSheet` + `AppShareHelper`) — View installed app version & build number, and share `MonoClock-v<version>.apk` directly via WhatsApp, Telegram, Gmail, Drive, or Quick Share using AndroidX `FileProvider`.

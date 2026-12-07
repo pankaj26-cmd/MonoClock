@@ -318,10 +318,11 @@ internal object BalHanumanRenderer {
 
         // 4. Crisp AMOLED Clock & Date/Battery below
         p.textPaint.typeface = p.sansBold
-        p.textPaint.textSize = u * 0.125f
+        p.textPaint.textSize = if (s.showSeconds) u * 0.105f else u * 0.125f
         p.textPaint.color = Color.WHITE
         p.textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("${s.hhStr}:${s.mmStr}", cx, sceneCy + u * 0.35f, p.textPaint)
+        val timeText = if (s.showSeconds) "${s.hhStr}:${s.mmStr}:${s.ssStr}" else "${s.hhStr}:${s.mmStr}"
+        canvas.drawText(timeText, cx, sceneCy + u * 0.35f, p.textPaint)
         p.drawFooterInfo(canvas, s, 0.90f, includeDate = true)
     }
 

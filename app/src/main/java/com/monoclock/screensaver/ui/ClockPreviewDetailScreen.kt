@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bolt
@@ -73,6 +75,7 @@ fun ClockPreviewDetailScreen(
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var simulateMainScreenChrome by remember { mutableStateOf(true) }
+    var showWeatherEditor by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -244,10 +247,11 @@ fun ClockPreviewDetailScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Accent Swatches
+                // Per-face Accent Swatches (changes ONLY this clock face!)
+                val currentFaceAccentIdx = settings.accentIndexForFace(face.id)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     itemsIndexed(ClockCatalog.accentPalette) { idx, opt ->
-                        val selected = settings.accentColorIndex == idx
+                        val selected = currentFaceAccentIdx == idx
                         val swatchColor = if (idx == 0) Color(face.defaultAccent) else Color(opt.color)
                         Box(
                             modifier = Modifier
@@ -260,7 +264,15 @@ fun ClockPreviewDetailScreen(
                                     shape = CircleShape
                                 )
                                 .clickable {
-                                    onUpdateSettings { it.copy(accentColorIndex = idx) }
+                                    onUpdateSettings { cur ->
+                                        val nextMap = cur.faceAccentOverrides.toMutableMap()
+                                        if (idx == 0) {
+                                            nextMap.remove(face.id)
+                                        } else {
+                                            nextMap[face.id] = idx
+                                        }
+                                        cur.copy(faceAccentOverrides = nextMap)
+                                    }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -317,6 +329,11 @@ fun ClockPreviewDetailScreen(
                         active = settings.shakeToMove,
                         onClick = { onUpdateSettings { it.copy(shakeToMove = !it.shakeToMove) } }
                     )
+                    QuickToggleChip(
+                        label = if (settings.cityName.isNotBlank()) settings.cityName.take(8) else "Weather",
+                        active = settings.showWeatherPill,
+                        onClick = { showWeatherEditor = true }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -363,6 +380,32 @@ fun ClockPreviewDetailScreen(
                     }
                 }
             }
+        }
+
+        if (showWeatherEditor) {
+            AlertDialog(
+                onDismissRequest = { showWeatherEditor = false },
+                containerColor = Color(0xFF0E1016),
+                titleContentColor = Color.White,
+                title = {
+                    Text(
+                        text = "City, Weather & Tag HUD",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    WeatherCityHudEditor(
+                        settings = settings,
+                        onUpdate = onUpdateSettings
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showWeatherEditor = false }) {
+                        Text("Done", color = Color(0xFF6EE7B7), fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
         }
     }
 }

@@ -74,6 +74,7 @@ class ClockFaceRenderer {
                 "walking" -> { NatureAndMotionRenderers.drawRunnerOrWalker(false, variant.variantIndex, canvas, state, primitives); true }
                 "dot_animal" -> { CreatureAndDanceRenderers.drawDotAnimal(variant.variantIndex, canvas, state, primitives); true }
                 "dragon" -> { CreatureAndDanceRenderers.drawDragon(variant.variantIndex, canvas, state, primitives); true }
+                "godzilla" -> { DragonAndGodzillaRenderer.drawGodzilla(variant.variantIndex, canvas, state, primitives); true }
                 "birds" -> { CreatureAndDanceRenderers.drawBirds(variant.variantIndex, canvas, state, primitives); true }
                 "elephant" -> { CreatureAndDanceRenderers.drawElephant(variant.variantIndex, canvas, state, primitives); true }
                 "girl_dancing" -> { CreatureAndDanceRenderers.drawGirlDancing(variant.variantIndex, canvas, state, primitives); true }
@@ -97,16 +98,16 @@ class ClockFaceRenderer {
 
         // Optional live AMOLED enhancements (hidden in miniature gallery cards for clean grid readability)
         if (!isPreviewCard) {
-            if (settings.showWeatherPill) {
-                EnhancementOverlays.drawWeatherPill(
-                    canvas = canvas,
-                    width = width,
-                    height = height,
-                    weatherLabel = weatherLabel,
-                    shiftX = state.shiftX,
-                    shiftY = state.shiftY
-                )
-            }
+            EnhancementOverlays.drawWeatherPill(
+                canvas = canvas,
+                width = width,
+                height = height,
+                weatherLabel = weatherLabel,
+                settings = settings,
+                accentColor = state.accentColor,
+                shiftX = state.shiftX,
+                shiftY = state.shiftY
+            )
             if (settings.showMusicPill) {
                 EnhancementOverlays.drawNowPlayingPill(
                     canvas = canvas,
