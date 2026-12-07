@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.monoclock.screensaver.data.ClockSettings
 import com.monoclock.screensaver.engine.ClockFaceRenderer
 import com.monoclock.screensaver.engine.ClockTickScheduler
@@ -27,8 +30,9 @@ data class LiveTickSnapshot(
 )
 
 /**
- * Single shared Compose state subscription to ClockTickScheduler.
- * Prevents creating 64 separate timers for the gallery grid.
+ * Lifecycle-aware shared Compose state subscription to ClockTickScheduler.
+ * Automatically unregisters ALL timers (including 30fps gallery animations)
+ * the moment the app is minimized or screen turns off (ON_PAUSE / ON_STOP).
  */
 @Composable
 fun rememberLiveClockTick(
@@ -36,13 +40,14 @@ fun rememberLiveClockTick(
     needsSmooth: Boolean = false
 ): LiveTickSnapshot {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scheduler = remember(context) { ClockTickScheduler.getInstance(context) }
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPercent by remember { mutableIntStateOf(100) }
     var isCharging by remember { mutableStateOf(false) }
 
-    DisposableEffect(scheduler, needsPerSecond, needsSmooth) {
+    DisposableEffect(scheduler, lifecycleOwner, needsPerSecond, needsSmooth) {
         val listener = object : ClockTickScheduler.Listener {
             override fun onClockTick(ts: Long, bat: Int, chg: Boolean) {
                 nowMillis = ts
@@ -50,12 +55,28 @@ fun rememberLiveClockTick(
                 isCharging = chg
             }
         }
-        scheduler.register(
-            listener,
-            needsPerSecond = needsPerSecond,
-            needsSmooth = needsSmooth
-        )
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> scheduler.register(
+                    listener,
+                    needsPerSecond = needsPerSecond,
+                    needsSmooth = needsSmooth
+                )
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP -> scheduler.unregister(listener)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            scheduler.register(
+                listener,
+                needsPerSecond = needsPerSecond,
+                needsSmooth = needsSmooth
+            )
+        }
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             scheduler.unregister(listener)
         }
     }
@@ -73,6 +94,7 @@ fun ClockFaceCanvasPreview(
     enableShake: Boolean = false
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val renderer = remember { ClockFaceRenderer() }
 
     var motionX by remember { mutableFloatStateOf(0f) }
@@ -91,14 +113,28 @@ fun ClockFaceCanvasPreview(
         }
     }
 
-    DisposableEffect(shakeController, enableShake && settings.shakeToMove) {
-        if (shakeController != null && settings.shakeToMove) {
-            shakeController.start()
+    DisposableEffect(shakeController, lifecycleOwner, enableShake && settings.shakeToMove) {
+        val active = shakeController != null && settings.shakeToMove
+        val observer = LifecycleEventObserver { _, event ->
+            if (!active) return@LifecycleEventObserver
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> shakeController?.start()
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP -> shakeController?.stop()
+                else -> Unit
+            }
+        }
+        if (active) {
+            lifecycleOwner.lifecycle.addObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                shakeController?.start()
+            }
         } else {
             shakeController?.resetToCenter()
             shakeController?.stop()
         }
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             shakeController?.stop()
         }
     }

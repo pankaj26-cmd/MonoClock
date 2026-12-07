@@ -135,10 +135,15 @@ class StandbyClockActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isShowingNow = true
         clockView?.startListening()
     }
 
     override fun onPause() {
+        if (isAodMode) {
+            AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
+        }
+        isShowingNow = false
         clockView?.stopListening()
         super.onPause()
     }
@@ -171,5 +176,8 @@ class StandbyClockActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FACE_ID = "extra_face_id"
         const val EXTRA_AOD_MODE = "extra_aod_mode"
+
+        @Volatile
+        var isShowingNow: Boolean = false
     }
 }

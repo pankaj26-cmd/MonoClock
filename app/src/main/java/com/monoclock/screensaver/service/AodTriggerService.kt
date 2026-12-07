@@ -55,7 +55,7 @@ class AodTriggerService : Service() {
 
             when (action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    if (!settings.aodEnabled) return
+                    if (!settings.aodEnabled || StandbyClockActivity.isShowingNow) return
                     launchScreensaver(context, delayMs = 180L)
                 }
                 Intent.ACTION_SCREEN_ON -> {
