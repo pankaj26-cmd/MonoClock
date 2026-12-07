@@ -19,6 +19,9 @@
   2. **Home & Lock Live Wallpaper** (`ClockLiveWallpaperService`) — Native `WallpaperService` drawing directly onto `SurfaceHolder`.
   3. **Charging System Screen Saver** (`StandbyDreamService`) — Native Android `DreamService`.
   4. **Instant StandBy Mode** (`StandbyClockActivity`) — One-tap fullscreen desk/nightstand clock.
+- **Interactive Lock-Screen & Shake Physics**:
+  - **Single-Tap / Lock-Screen Wake (`lockScreenTapToShow`)** — Tapping the live wallpaper or waking the lock screen (`ACTION_SCREEN_ON`) opens your live screensaver clock face directly on the lock screen (double-tap to exit).
+  - **Shake-to-Move Clock (`ShakeMotionController`)** — Shaking your phone playfully glides and bounces the clock face around the screen using damped accelerometer physics (`0fps` auto-sleep when settled, zero sensor usage when screensaver is closed).
 - **About & Share APK** (`AboutSheet` + `AppShareHelper`) — View installed app version & build number, and share `MonoClock-v<version>.apk` directly via WhatsApp, Telegram, Gmail, Drive, or Quick Share using AndroidX `FileProvider`.
 
 ---
@@ -46,6 +49,7 @@ app/src/main/java/com/monoclock/screensaver/
 ├── engine/
 │   ├── ClockTickScheduler.kt              # Boundary-aligned 1m / 1Hz / foreground-smooth dispatcher
 │   ├── ClockRenderState.kt                # Time, lunar/orbital math, battery & burn-in shift state
+│   ├── ShakeMotionController.kt           # Accelerometer shake detection & elastic edge-bounce physics
 │   ├── ClockCanvasPrimitives.kt           # Pre-allocated Paint/Path helpers & 5x7 dot-matrix glyphs
 │   ├── ClockFaceRenderer.kt               # Shared AMOLED Canvas entry point
 │   ├── CosmosPlanetaryRenderers.kt        # Saturn, Event Horizon, Binary Pulsar, Comet, Galaxy, Moons, Lunar, Astrolabe

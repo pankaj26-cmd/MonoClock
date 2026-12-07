@@ -3,11 +3,13 @@ package com.monoclock.screensaver.engine
 import android.graphics.Canvas
 import android.graphics.Color
 import com.monoclock.screensaver.data.ClockSettings
+import kotlin.math.abs
 
 /**
  * Pure AMOLED Canvas clock face renderer shared identically across:
  * - Android System Screen Saver (DreamService)
  * - Live Wallpaper Service (WallpaperService)
+ * - Always-On / StandBy Screensaver Activity
  * - In-app Live Gallery Cards & Fullscreen Preview
  */
 class ClockFaceRenderer {
@@ -25,7 +27,10 @@ class ClockFaceRenderer {
         settings: ClockSettings,
         faceId: String = settings.activeFaceId,
         isPreviewCard: Boolean = false,
-        applyBrightnessDim: Boolean = false
+        applyBrightnessDim: Boolean = false,
+        motionX: Float = 0f,
+        motionY: Float = 0f,
+        motionTiltDeg: Float = 0f
     ) {
         // Pure #000000 AMOLED black background (turns OLED pixels completely off)
         canvas.drawColor(Color.BLACK)
@@ -43,6 +48,14 @@ class ClockFaceRenderer {
             isPreviewCard = isPreviewCard
         )
 
+        val hasMotion = abs(motionX) > 0.25f || abs(motionY) > 0.25f || abs(motionTiltDeg) > 0.05f
+        if (hasMotion) {
+            canvas.save()
+            canvas.translate(motionX, motionY)
+            canvas.rotate(motionTiltDeg, width * 0.5f, height * 0.5f)
+            canvas.scale(0.86f, 0.86f, width * 0.5f, height * 0.5f)
+        }
+
         val drawn = CosmosPlanetaryRenderers.draw(faceId, canvas, state, primitives) ||
             CosmosPlanetaryRenderers2.draw(faceId, canvas, state, primitives) ||
             DotAndDigitalRenderers.draw(faceId, canvas, state, primitives) ||
@@ -51,6 +64,10 @@ class ClockFaceRenderer {
 
         if (!drawn) {
             DotAndDigitalRenderers.draw("nothing_dot_stacked", canvas, state, primitives)
+        }
+
+        if (hasMotion) {
+            canvas.restore()
         }
 
         // Optional low-power dimming overlay for night/bedside screensaver use

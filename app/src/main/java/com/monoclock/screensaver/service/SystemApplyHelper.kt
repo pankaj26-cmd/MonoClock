@@ -23,8 +23,8 @@ object SystemApplyHelper {
     }
 
     fun isAodActive(context: Context): Boolean {
-        val prefs = ClockPreferences.getInstance(context)
-        return prefs.settings.value.aodEnabled && canDrawOverlays(context)
+        val settings = ClockPreferences.getInstance(context).settings.value
+        return (settings.aodEnabled || settings.lockScreenTapToShow) && canDrawOverlays(context)
     }
 
     fun isLiveWallpaperActive(context: Context): Boolean {
@@ -52,7 +52,7 @@ object SystemApplyHelper {
      */
     fun applyAsAodScreensaver(context: Context, faceId: String): ApplyOutcome {
         val prefs = ClockPreferences.getInstance(context)
-        prefs.update { it.copy(activeFaceId = faceId, aodEnabled = true) }
+        prefs.update { it.copy(activeFaceId = faceId, aodEnabled = true, lockScreenTapToShow = true) }
 
         if (!canDrawOverlays(context)) {
             return try {

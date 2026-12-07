@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,10 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import com.monoclock.screensaver.data.ClockSettings
 import com.monoclock.screensaver.engine.ClockFaceRenderer
 import com.monoclock.screensaver.engine.ClockTickScheduler
+import com.monoclock.screensaver.engine.ShakeMotionController
 
 data class LiveTickSnapshot(
     val nowMillis: Long,
@@ -25,7 +28,7 @@ data class LiveTickSnapshot(
 
 /**
  * Single shared Compose state subscription to ClockTickScheduler.
- * Prevents creating 44 separate timers for the gallery grid.
+ * Prevents creating 64 separate timers for the gallery grid.
  */
 @Composable
 fun rememberLiveClockTick(
@@ -66,11 +69,45 @@ fun ClockFaceCanvasPreview(
     settings: ClockSettings,
     tick: LiveTickSnapshot,
     isPreviewCard: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enableShake: Boolean = false
 ) {
+    val context = LocalContext.current
     val renderer = remember { ClockFaceRenderer() }
 
-    Canvas(modifier = modifier) {
+    var motionX by remember { mutableFloatStateOf(0f) }
+    var motionY by remember { mutableFloatStateOf(0f) }
+    var motionTiltDeg by remember { mutableFloatStateOf(0f) }
+
+    val shakeController = remember(context, enableShake) {
+        if (enableShake) {
+            ShakeMotionController(context) { ox, oy, tilt ->
+                motionX = ox
+                motionY = oy
+                motionTiltDeg = tilt
+            }
+        } else {
+            null
+        }
+    }
+
+    DisposableEffect(shakeController, enableShake && settings.shakeToMove) {
+        if (shakeController != null && settings.shakeToMove) {
+            shakeController.start()
+        } else {
+            shakeController?.resetToCenter()
+            shakeController?.stop()
+        }
+        onDispose {
+            shakeController?.stop()
+        }
+    }
+
+    Canvas(
+        modifier = modifier.onSizeChanged { sz ->
+            shakeController?.updateBounds(sz.width.toFloat(), sz.height.toFloat())
+        }
+    ) {
         drawIntoCanvas { canvas ->
             renderer.draw(
                 canvas = canvas.nativeCanvas,
@@ -82,7 +119,10 @@ fun ClockFaceCanvasPreview(
                 settings = settings,
                 faceId = faceId,
                 isPreviewCard = isPreviewCard,
-                applyBrightnessDim = false
+                applyBrightnessDim = false,
+                motionX = motionX,
+                motionY = motionY,
+                motionTiltDeg = motionTiltDeg
             )
         }
     }

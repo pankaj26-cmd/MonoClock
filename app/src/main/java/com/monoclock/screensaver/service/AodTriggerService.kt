@@ -1,5 +1,6 @@
 package com.monoclock.screensaver.service
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,9 +21,11 @@ import com.monoclock.screensaver.R
 import com.monoclock.screensaver.data.ClockPreferences
 
 /**
- * Zero-polling background trigger for Always-On Display (AOD) mode.
- * Consumes ~0.0% CPU while idle — listens solely to ACTION_SCREEN_OFF
- * to show the active MonoClock face on pure AMOLED black when the phone locks.
+ * Zero-polling background trigger for:
+ * - Always-On Display (ACTION_SCREEN_OFF)
+ * - Lock-Screen Tap-to-Wake / Wake Screensaver (ACTION_SCREEN_ON while Keyguard locked)
+ *
+ * Consumes ~0.0% CPU while idle.
  */
 class AodTriggerService : Service() {
 
@@ -31,37 +34,58 @@ class AodTriggerService : Service() {
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != Intent.ACTION_SCREEN_OFF) return
+            val action = intent.action ?: return
             val prefs = ClockPreferences.getInstance(context)
             prefs.reload()
-            if (!prefs.settings.value.aodEnabled) {
+            val settings = prefs.settings.value
+
+            if (!settings.aodEnabled && !settings.lockScreenTapToShow) {
                 stopSelf()
                 return
             }
+
             val now = System.currentTimeMillis()
             if (now - lastDismissedAtMillis < 2500L) {
                 return
             }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
                 return
             }
-            // Brief 180ms delay lets the OS finish screen-off transition cleanly
-            mainHandler.postDelayed({
-                val launch = Intent(context, StandbyClockActivity::class.java).apply {
-                    putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
-                    addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_NO_ANIMATION
-                    )
+
+            when (action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    if (!settings.aodEnabled) return
+                    launchScreensaver(context, delayMs = 180L)
                 }
-                try {
-                    context.startActivity(launch)
-                } catch (_: Throwable) {
+                Intent.ACTION_SCREEN_ON -> {
+                    if (!settings.lockScreenTapToShow) return
+                    val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                    if (keyguard?.isKeyguardLocked == true) {
+                        launchScreensaver(context, delayMs = 60L)
+                    }
                 }
-            }, 180L)
+            }
         }
+    }
+
+    private fun launchScreensaver(context: Context, delayMs: Long) {
+        mainHandler.removeCallbacksAndMessages(null)
+        mainHandler.postDelayed({
+            val launch = Intent(context, StandbyClockActivity::class.java).apply {
+                putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION
+                )
+            }
+            try {
+                context.startActivity(launch)
+            } catch (_: Throwable) {
+            }
+        }, delayMs)
     }
 
     override fun onCreate() {
@@ -83,7 +107,8 @@ class AodTriggerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val prefs = ClockPreferences.getInstance(this)
         prefs.reload()
-        if (!prefs.settings.value.aodEnabled) {
+        val settings = prefs.settings.value
+        if (!settings.aodEnabled && !settings.lockScreenTapToShow) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -100,7 +125,10 @@ class AodTriggerService : Service() {
 
     private fun registerScreenReceiver() {
         if (receiverRegistered) return
-        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED)
         } else {
@@ -123,10 +151,10 @@ class AodTriggerService : Service() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Always-On Clock Listener",
+            "Lock Screen & Always-On Listener",
             NotificationManager.IMPORTANCE_MIN
         ).apply {
-            description = "Silent zero-CPU listener that launches MonoClock when the screen locks"
+            description = "Zero-CPU listener that launches MonoClock on lock screen wake or screen off"
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
@@ -141,8 +169,8 @@ class AodTriggerService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("MonoClock Always-On Active")
-            .setContentText("Zero-CPU idle listener ready for screen lock")
+            .setContentTitle("MonoClock Screensaver Ready")
+            .setContentText("Tap lock screen or lock phone to show clock • Shake to move")
             .setContentIntent(openAppIntent)
             .setOngoing(true)
             .build()

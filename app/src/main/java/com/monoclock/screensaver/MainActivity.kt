@@ -92,7 +92,8 @@ private fun MonoClockApp() {
         isAodActive = SystemApplyHelper.isAodActive(context)
         isWallpaperActive = SystemApplyHelper.isLiveWallpaperActive(context)
         isScreensaverActive = SystemApplyHelper.isSystemScreensaverActive(context)
-        if (prefs.settings.value.aodEnabled && hasOverlayPermission) {
+        val activeSettings = prefs.settings.value
+        if ((activeSettings.aodEnabled || activeSettings.lockScreenTapToShow) && hasOverlayPermission) {
             AodTriggerService.syncServiceState(context, enabled = true)
         }
     }
@@ -276,7 +277,9 @@ private fun MonoClockApp() {
                     }
                 } else {
                     prefs.update { it.copy(aodEnabled = false) }
-                    AodTriggerService.syncServiceState(context, enabled = false)
+                    if (!prefs.settings.value.lockScreenTapToShow) {
+                        AodTriggerService.syncServiceState(context, enabled = false)
+                    }
                     refreshSystemStatusAndSyncAod()
                 }
             },

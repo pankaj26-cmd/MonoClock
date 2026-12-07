@@ -305,6 +305,24 @@ fun SettingsBottomSheet(
                 onCheckedChange = onToggleAod
             )
 
+            SettingsSwitchRow(
+                title = "Single-Tap / Lock-Screen Wake",
+                subtitle = "Shows screensaver clock when lock screen wakes (tap-to-wake) or when tapping Live Wallpaper.",
+                checked = settings.lockScreenTapToShow,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(lockScreenTapToShow = checked) }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Shake Device to Move Clock",
+                subtitle = "Playfully glides & bounces the clock face around the screen on shake (0% idle drain).",
+                checked = settings.shakeToMove,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(shakeToMove = checked) }
+                }
+            )
+
             // Auto-off timer options for AOD battery protection
             Text(
                 text = "AOD Auto-Off Timer (Battery Guard)",

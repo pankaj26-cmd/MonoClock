@@ -84,12 +84,13 @@ fun ClockPreviewDetailScreen(
                 controlsVisible = !controlsVisible
             }
     ) {
-        // Exact Fullscreen Live Clock Render
+        // Exact Fullscreen Live Clock Render (supports live shake-to-move testing!)
         ClockFaceCanvasPreview(
             faceId = face.id,
             settings = settings,
             tick = tick,
             isPreviewCard = false,
+            enableShake = true,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -307,9 +308,9 @@ fun ClockPreviewDetailScreen(
                         }
                     )
                     QuickToggleChip(
-                        label = "Battery %",
-                        active = settings.showBattery,
-                        onClick = { onUpdateSettings { it.copy(showBattery = !it.showBattery) } }
+                        label = "Shake",
+                        active = settings.shakeToMove,
+                        onClick = { onUpdateSettings { it.copy(shakeToMove = !it.shakeToMove) } }
                     )
                 }
 

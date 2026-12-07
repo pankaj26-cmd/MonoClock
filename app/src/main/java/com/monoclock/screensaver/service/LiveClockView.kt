@@ -13,6 +13,7 @@ import com.monoclock.screensaver.data.ClockPreferences
 import com.monoclock.screensaver.data.ClockSettings
 import com.monoclock.screensaver.engine.ClockFaceRenderer
 import com.monoclock.screensaver.engine.ClockTickScheduler
+import com.monoclock.screensaver.engine.ShakeMotionController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,15 +21,16 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Lightweight AMOLED View backed by ClockFaceRenderer & ClockTickScheduler.
- * Zero allocations in onDraw() and zero ticks when detached.
+ * Lightweight AMOLED View backed by ClockFaceRenderer, ClockTickScheduler,
+ * and optional ShakeMotionController for playful bounce-around-screen physics.
  */
 @SuppressLint("ViewConstructor")
 class LiveClockView(
     context: Context,
     private val overrideFaceId: String? = null,
     private val isPreviewCard: Boolean = false,
-    private val applyBrightnessDim: Boolean = false
+    private val applyBrightnessDim: Boolean = false,
+    private val enableShake: Boolean = false
 ) : View(context), ClockTickScheduler.Listener {
 
     private val renderer = ClockFaceRenderer()
@@ -43,10 +45,26 @@ class LiveClockView(
     private var collectJob: Job? = null
     private var receiverRegistered = false
 
+    private var motionX: Float = 0f
+    private var motionY: Float = 0f
+    private var motionTiltDeg: Float = 0f
+
+    private val shakeController: ShakeMotionController? = if (enableShake) {
+        ShakeMotionController(context) { ox, oy, tilt ->
+            motionX = ox
+            motionY = oy
+            motionTiltDeg = tilt
+            invalidate()
+        }
+    } else {
+        null
+    }
+
     private val updateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             preferences.reload()
             currentSettings = preferences.settings.value
+            syncShakeState()
             registerAppropriateTickRate()
             invalidate()
         }
@@ -54,6 +72,11 @@ class LiveClockView(
 
     init {
         setBackgroundColor(android.graphics.Color.BLACK)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        shakeController?.updateBounds(w.toFloat(), h.toFloat())
     }
 
     override fun onAttachedToWindow() {
@@ -87,16 +110,19 @@ class LiveClockView(
             collectJob = scope.launch {
                 preferences.settings.collect { next ->
                     currentSettings = next
+                    syncShakeState()
                     registerAppropriateTickRate()
                     invalidate()
                 }
             }
         }
+        syncShakeState()
         registerAppropriateTickRate()
         invalidate()
     }
 
     fun stopListening() {
+        shakeController?.stop()
         scheduler.unregister(this)
         collectJob?.cancel()
         collectJob = null
@@ -108,6 +134,20 @@ class LiveClockView(
             } catch (_: IllegalArgumentException) {
             }
             receiverRegistered = false
+        }
+    }
+
+    fun recenterClock() {
+        shakeController?.resetToCenter()
+    }
+
+    private fun syncShakeState() {
+        val controller = shakeController ?: return
+        if (currentSettings.shakeToMove) {
+            controller.start()
+        } else {
+            controller.resetToCenter()
+            controller.stop()
         }
     }
 
@@ -136,7 +176,10 @@ class LiveClockView(
             settings = currentSettings,
             faceId = overrideFaceId ?: currentSettings.activeFaceId,
             isPreviewCard = isPreviewCard,
-            applyBrightnessDim = applyBrightnessDim
+            applyBrightnessDim = applyBrightnessDim,
+            motionX = motionX,
+            motionY = motionY,
+            motionTiltDeg = motionTiltDeg
         )
     }
 }

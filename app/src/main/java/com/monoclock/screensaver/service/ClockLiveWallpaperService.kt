@@ -6,7 +6,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.service.wallpaper.WallpaperService
+import android.view.MotionEvent
 import android.view.SurfaceHolder
+import android.view.ViewConfiguration
+import kotlin.math.abs
 import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockPreferences
 import com.monoclock.screensaver.data.ClockSettings
@@ -42,6 +45,10 @@ class ClockLiveWallpaperService : WallpaperService() {
         private var engineScope: CoroutineScope? = null
         private var settingsJob: Job? = null
         private var receiverRegistered: Boolean = false
+        private var downX: Float = 0f
+        private var downY: Float = 0f
+        private var downTimeMillis: Long = 0L
+        private val touchSlop = ViewConfiguration.get(applicationContext).scaledTouchSlop
 
         private val settingsUpdateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -55,8 +62,38 @@ class ClockLiveWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             setOffsetNotificationsEnabled(false)
-            setTouchEventsEnabled(false)
+            setTouchEventsEnabled(true)
             registerUpdateReceiver()
+        }
+
+        override fun onTouchEvent(event: MotionEvent) {
+            super.onTouchEvent(event)
+            if (!settings.lockScreenTapToShow || isPreview) return
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    downTimeMillis = System.currentTimeMillis()
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dt = System.currentTimeMillis() - downTimeMillis
+                    val moved = abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop
+                    if (!moved && dt < 350L) {
+                        val launch = Intent(applicationContext, StandbyClockActivity::class.java).apply {
+                            putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
+                            addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            )
+                        }
+                        try {
+                            applicationContext.startActivity(launch)
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+            }
         }
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {

@@ -17,7 +17,8 @@ import com.monoclock.screensaver.data.ClockPreferences
 
 /**
  * Full-screen pure AMOLED Screensaver & Always-On Display (AOD) Activity.
- * - In AOD lock mode: shows over lock screen, double-tap to unlock/exit, optional auto-off timer.
+ * - Supports Shake-to-Move physics so shaking the phone glides & bounces the clock around.
+ * - In AOD / Lock-Screen mode: double-tap to unlock/exit.
  * - In StandBy preview mode: single-tap anywhere to exit.
  */
 class StandbyClockActivity : ComponentActivity() {
@@ -64,7 +65,8 @@ class StandbyClockActivity : ComponentActivity() {
             context = this,
             overrideFaceId = faceOverride,
             isPreviewCard = false,
-            applyBrightnessDim = false
+            applyBrightnessDim = false,
+            enableShake = true
         )
         clockView = liveView
         root.addView(
@@ -75,10 +77,11 @@ class StandbyClockActivity : ComponentActivity() {
             )
         )
 
+        val shakeMsg = if (settings.shakeToMove) " • Shake phone to move clock" else ""
         val hint = TextView(this).apply {
-            text = if (isAodMode) "Double-tap anywhere to exit" else "Tap anywhere to exit StandBy"
+            text = if (isAodMode) "Double-tap to exit$shakeMsg" else "Tap to exit$shakeMsg"
             textSize = 12f
-            setTextColor(android.graphics.Color.argb(150, 255, 255, 255))
+            setTextColor(android.graphics.Color.argb(155, 255, 255, 255))
             setPadding(0, 0, 0, 56)
             gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
         }
@@ -91,7 +94,7 @@ class StandbyClockActivity : ComponentActivity() {
         )
         hint.postDelayed({
             hint.animate().alpha(0f).setDuration(600L).start()
-        }, 2400L)
+        }, 2800L)
 
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
@@ -103,7 +106,7 @@ class StandbyClockActivity : ComponentActivity() {
                 hint.alpha = 1f
                 hint.postDelayed({
                     hint.animate().alpha(0f).setDuration(600L).start()
-                }, 1600L)
+                }, 1800L)
                 return true
             }
 
@@ -128,6 +131,16 @@ class StandbyClockActivity : ComponentActivity() {
                 settings.aodAutoOffMinutes * 60_000L
             )
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        clockView?.startListening()
+    }
+
+    override fun onPause() {
+        clockView?.stopListening()
+        super.onPause()
     }
 
     override fun onDestroy() {

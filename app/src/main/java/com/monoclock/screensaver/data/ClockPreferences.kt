@@ -18,7 +18,9 @@ data class ClockSettings(
     val screensaverBrightness: Float = 0.65f,
     val accentColorIndex: Int = 0,
     val aodEnabled: Boolean = false,
-    val aodAutoOffMinutes: Int = 15
+    val aodAutoOffMinutes: Int = 15,
+    val lockScreenTapToShow: Boolean = true,
+    val shakeToMove: Boolean = true
 ) {
     fun resolveAccent(face: ClockFaceSpec): Int {
         return if (accentColorIndex in 1 until ClockCatalog.accentPalette.size) {
@@ -67,7 +69,9 @@ class ClockPreferences private constructor(private val appContext: Context) {
             screensaverBrightness = prefs.getFloat(KEY_BRIGHTNESS, 0.65f).coerceIn(0.10f, 1.0f),
             accentColorIndex = prefs.getInt(KEY_ACCENT_INDEX, 0),
             aodEnabled = prefs.getBoolean(KEY_AOD_ENABLED, false),
-            aodAutoOffMinutes = prefs.getInt(KEY_AOD_AUTO_OFF, 15)
+            aodAutoOffMinutes = prefs.getInt(KEY_AOD_AUTO_OFF, 15),
+            lockScreenTapToShow = prefs.getBoolean(KEY_LOCK_TAP_SHOW, true),
+            shakeToMove = prefs.getBoolean(KEY_SHAKE_TO_MOVE, true)
         )
     }
 
@@ -91,6 +95,8 @@ class ClockPreferences private constructor(private val appContext: Context) {
             .putInt(KEY_ACCENT_INDEX, next.accentColorIndex)
             .putBoolean(KEY_AOD_ENABLED, next.aodEnabled)
             .putInt(KEY_AOD_AUTO_OFF, next.aodAutoOffMinutes)
+            .putBoolean(KEY_LOCK_TAP_SHOW, next.lockScreenTapToShow)
+            .putBoolean(KEY_SHAKE_TO_MOVE, next.shakeToMove)
             .commit()
         _settings.value = next
         notifyServices()
@@ -118,6 +124,8 @@ class ClockPreferences private constructor(private val appContext: Context) {
         private const val KEY_ACCENT_INDEX = "accent_index"
         private const val KEY_AOD_ENABLED = "aod_enabled"
         private const val KEY_AOD_AUTO_OFF = "aod_auto_off_minutes"
+        private const val KEY_LOCK_TAP_SHOW = "lock_screen_tap_to_show"
+        private const val KEY_SHAKE_TO_MOVE = "shake_to_move"
 
         @Volatile
         private var instance: ClockPreferences? = null
