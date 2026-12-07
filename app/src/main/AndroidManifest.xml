@@ -9,8 +9,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="true"
@@ -20,7 +18,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MonoClock">
 
-        <!-- FileProvider for safely sharing the current APK via Gmail, WhatsApp, etc. -->
+        <!-- FileProvider for safely sharing the current APK via WhatsApp, Gmail, etc. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -51,7 +49,7 @@
             android:showOnLockScreen="true"
             android:theme="@style/Theme.MonoClock.Fullscreen" />
 
-        <!-- Ultra-low-power Always-On Display (Screen-Off Listener) -->
+        <!-- Ultra-low-power Always-On & Lock-Screen Wake Listener -->
         <service
             android:name=".service.AodTriggerService"
             android:exported="false"
@@ -59,17 +57,6 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="always_on_display_screen_off_trigger" />
-        </service>
-
-        <!-- Event-driven Media & Notification Edge-Glow listener (zero polling) -->
-        <service
-            android:name=".service.MonoMediaListenerService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
         </service>
 
         <!-- Android System Screen Saver (DreamService) -->

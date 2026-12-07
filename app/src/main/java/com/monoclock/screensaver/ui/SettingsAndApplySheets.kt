@@ -226,12 +226,9 @@ private fun ApplyTargetCard(
 fun SettingsBottomSheet(
     settings: ClockSettings,
     hasOverlayPermission: Boolean,
-    hasNotificationAccess: Boolean,
     appVersionLabel: String,
     onUpdate: ((ClockSettings) -> ClockSettings) -> Unit,
     onToggleAod: (Boolean) -> Unit,
-    onOpenNotificationAccess: () -> Unit,
-    onRequestLocationForWeather: () -> Unit,
     onOpenAbout: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -344,46 +341,20 @@ fun SettingsBottomSheet(
             )
 
             SettingsSwitchRow(
-                title = "Now-Playing Music Pill",
-                subtitle = if (hasNotificationAccess) {
-                    "Shows active track & tap-to-pause at the bottom of clock faces."
-                } else {
-                    "Requires Notification Access to read active Spotify / YT Music metadata."
-                },
-                checked = settings.showMusicPill,
-                onCheckedChange = { checked ->
-                    onUpdate { it.copy(showMusicPill = checked) }
-                    if (checked && !hasNotificationAccess) {
-                        onOpenNotificationAccess()
-                    }
-                }
-            )
-
-            SettingsSwitchRow(
-                title = "Edge-Glow Charging & Alert Rim",
-                subtitle = if (hasNotificationAccess) {
-                    "Glowing neon screen rim while charging or for 10s on new alerts."
-                } else {
-                    "Glows while charging; grant Notification Access for 10s alert pulses."
-                },
+                title = "Edge-Glow Charging Rim",
+                subtitle = "Glowing neon screen rim while charging (pure black AMOLED center).",
                 checked = settings.showEdgeGlow,
                 onCheckedChange = { checked ->
                     onUpdate { it.copy(showEdgeGlow = checked) }
-                    if (checked && !hasNotificationAccess) {
-                        onOpenNotificationAccess()
-                    }
                 }
             )
 
             SettingsSwitchRow(
-                title = "Weather & Solar Horizon Pill",
-                subtitle = "30-min cached local weather pill (falls back to solar day/night offline).",
+                title = "Solar Horizon Phase Pill",
+                subtitle = "Offline astronomical dawn, solar day, golden hour, and night sky indicator.",
                 checked = settings.showWeatherPill,
                 onCheckedChange = { checked ->
                     onUpdate { it.copy(showWeatherPill = checked) }
-                    if (checked) {
-                        onRequestLocationForWeather()
-                    }
                 }
             )
 

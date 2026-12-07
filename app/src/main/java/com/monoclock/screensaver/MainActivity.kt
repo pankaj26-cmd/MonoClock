@@ -1,12 +1,10 @@
 package com.monoclock.screensaver
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -40,11 +38,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.monoclock.screensaver.data.ClockFaceSpec
 import com.monoclock.screensaver.data.ClockPreferences
-import com.monoclock.screensaver.data.WeatherSolarRepository
 import com.monoclock.screensaver.service.AodTriggerService
 import com.monoclock.screensaver.service.AppShareHelper
 import com.monoclock.screensaver.service.ApplyOutcome
-import com.monoclock.screensaver.service.MediaStateRepository
 import com.monoclock.screensaver.service.SystemApplyHelper
 import com.monoclock.screensaver.ui.AboutBottomSheet
 import com.monoclock.screensaver.ui.ApplyOptionsBottomSheet
@@ -86,23 +82,13 @@ private fun MonoClockApp() {
     var isWallpaperActive by remember { mutableStateOf(SystemApplyHelper.isLiveWallpaperActive(context)) }
     var isScreensaverActive by remember { mutableStateOf(SystemApplyHelper.isSystemScreensaverActive(context)) }
     var hasOverlayPermission by remember { mutableStateOf(SystemApplyHelper.canDrawOverlays(context)) }
-    var hasNotificationAccess by remember { mutableStateOf(MediaStateRepository.isNotificationAccessGranted(context)) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
 
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            WeatherSolarRepository.refreshIfStale(context)
-        }
-    }
-
     fun refreshSystemStatusAndSyncAod() {
         hasOverlayPermission = SystemApplyHelper.canDrawOverlays(context)
-        hasNotificationAccess = MediaStateRepository.isNotificationAccessGranted(context)
         isAodActive = SystemApplyHelper.isAodActive(context)
         isWallpaperActive = SystemApplyHelper.isLiveWallpaperActive(context)
         isScreensaverActive = SystemApplyHelper.isSystemScreensaverActive(context)
@@ -277,7 +263,6 @@ private fun MonoClockApp() {
         SettingsBottomSheet(
             settings = settings,
             hasOverlayPermission = hasOverlayPermission,
-            hasNotificationAccess = hasNotificationAccess,
             appVersionLabel = "v${versionInfo.versionName} (${versionInfo.versionCode})",
             onUpdate = { transform -> prefs.update(transform) },
             onToggleAod = { enabled ->
@@ -296,27 +281,6 @@ private fun MonoClockApp() {
                         AodTriggerService.syncServiceState(context, enabled = false)
                     }
                     refreshSystemStatusAndSyncAod()
-                }
-            },
-            onOpenNotificationAccess = {
-                try {
-                    context.startActivity(
-                        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
-                } catch (_: Throwable) {
-                }
-            },
-            onRequestLocationForWeather = {
-                val granted = ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED
-                if (!granted) {
-                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                } else {
-                    WeatherSolarRepository.refreshIfStale(context)
                 }
             },
             onOpenAbout = {

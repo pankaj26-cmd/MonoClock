@@ -16,8 +16,24 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        create("release") {
+            val ks = file("monoclock-release.jks")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = System.getenv("MONOCLOCK_STORE_PASS") ?: "monoclock2026"
+                keyAlias = "monoclock"
+                keyPassword = System.getenv("MONOCLOCK_KEY_PASS") ?: "monoclock2026"
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val ks = file("monoclock-release.jks")
+            if (ks.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

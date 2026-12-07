@@ -23,11 +23,11 @@
   - **Single-Tap / Lock-Screen Wake (`lockScreenTapToShow`)** — Tapping the live wallpaper or waking the lock screen (`ACTION_SCREEN_ON`) opens your live screensaver clock face directly on the lock screen (double-tap to exit).
   - **Shake-to-Move Clock & Spatial Parallax (`ShakeMotionController`)** — Shaking your phone glides and bounces the clock face around the screen with elastic physics, plus subtle tilt parallax (`0fps` auto-sleep when resting still).
   - **Pocket Guard (`PocketProximityGuard`)** — Hardware proximity interrupt puts AOD to sleep automatically if covered > 1.5s in a pocket or face-down.
-- **AMOLED Overlays & Smart Telemetry**:
-  - **Now-Playing Music Pill (`MonoMediaListenerService`)** — Event-driven `MediaSession` bar with tap-to-play/pause (0% polling).
-  - **Edge-Glow Charging & Alert Rim (`EnhancementOverlays`)** — Neon AMOLED edge glow while charging or during a 10-second burst on new notifications.
-  - **Weather & Solar Horizon Pill (`WeatherSolarRepository`)** — 30-minute cached Open-Meteo weather with graceful offline solar fallback.
+- **AMOLED Overlays & 100% Offline Privacy**:
+  - **Edge-Glow Charging Rim (`EnhancementOverlays`)** — Neon AMOLED edge glow while charging (zero notification access required).
+  - **Solar Horizon Phase Pill (`WeatherSolarRepository`)** — 100% offline astronomical dawn, solar day, golden hour, and night sky indicator (no location or internet permission required).
   - **Warp Charge Telemetry** — Live fast-charge percentage indicator when plugged in.
+  - **Play Protect Safe Permissions** — No `NotificationListenerService`, no SMS, no Location, and no `INTERNET` permission.
 - **About & Share APK** (`AboutSheet` + `AppShareHelper`) — View installed app version & build number, and share `MonoClock-v<version>.apk` directly via WhatsApp, Telegram, Gmail, Drive, or Quick Share using AndroidX `FileProvider`.
 
 ---
@@ -88,13 +88,13 @@ app/src/main/java/com/monoclock/screensaver/
 - JDK 17+ (built with Temurin JDK 21)
 - Android SDK Platform 35 (`minSdk 26`, `targetSdk 35`)
 
-### Build Debug APK
+### Build Signed Release APK
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
-Output APK: `app/build/outputs/apk/debug/app-debug.apk`
+Output APK: `app/build/outputs/apk/release/app-release.apk`
 
 ### Install via ADB
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
