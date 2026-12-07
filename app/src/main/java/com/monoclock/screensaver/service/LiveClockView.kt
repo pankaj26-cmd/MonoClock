@@ -187,10 +187,11 @@ class LiveClockView(
         val face = ClockCatalog.findById(faceId)
         val alertBurstActive = currentSettings.showEdgeGlow && System.currentTimeMillis() < alertUntilMillis
         val needsSeconds = currentSettings.effectiveShowSeconds() && face.supportsSeconds
+        val needsSmooth = alertBurstActive || (currentSettings.effectiveSmoothAnimation() && face.supportsSeconds)
         scheduler.register(
             this,
             needsPerSecond = needsSeconds,
-            needsSmooth = alertBurstActive
+            needsSmooth = needsSmooth
         )
     }
 

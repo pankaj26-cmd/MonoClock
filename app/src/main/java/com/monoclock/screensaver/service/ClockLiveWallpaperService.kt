@@ -192,6 +192,12 @@ class ClockLiveWallpaperService : WallpaperService() {
                         }
                     }
                     launch {
+                        MediaStateRepository.alertPulseUntilMillis.collect {
+                            registerTickRate()
+                            drawFrame(force = false)
+                        }
+                    }
+                    launch {
                         WeatherSolarRepository.weather.collect {
                             drawFrame(force = false)
                         }
@@ -212,8 +218,15 @@ class ClockLiveWallpaperService : WallpaperService() {
 
         private fun registerTickRate() {
             val face = ClockCatalog.findById(settings.activeFaceId)
+            val alertBurstActive = settings.showEdgeGlow &&
+                System.currentTimeMillis() < MediaStateRepository.alertPulseUntilMillis.value
             val needsPerSecond = settings.effectiveShowSeconds() && face.supportsSeconds
-            scheduler.register(this, needsPerSecond = needsPerSecond)
+            val needsSmooth = alertBurstActive || (settings.effectiveSmoothAnimation() && face.supportsSeconds)
+            scheduler.register(
+                this,
+                needsPerSecond = needsPerSecond,
+                needsSmooth = needsSmooth
+            )
         }
 
         override fun onClockTick(nowMillis: Long, batteryPercent: Int, isCharging: Boolean) {

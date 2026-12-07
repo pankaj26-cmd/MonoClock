@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockFaceSpec
+import com.monoclock.screensaver.data.ClockPowerMode
 import com.monoclock.screensaver.data.ClockSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -257,12 +258,10 @@ fun SettingsBottomSheet(
             )
             Spacer(modifier = Modifier.height(6.dp))
 
-            val refreshLabel = if (settings.ultraBatterySaver) {
-                "1 frame / 60s • ~0.0% idle CPU"
-            } else if (settings.showSeconds) {
-                "1 frame / sec (1Hz) • Low CPU"
-            } else {
-                "1 frame / 60s • ~0.0% idle CPU"
+            val refreshLabel = when (settings.powerMode) {
+                ClockPowerMode.LIVE_SMOOTH -> "Live Smooth (~22fps while visible) • 0% when screen off"
+                ClockPowerMode.ECO_1HZ -> "1 frame / sec (1Hz while visible) • 0% when screen off"
+                ClockPowerMode.ULTRA_1M -> "1 frame / 60s • ~0.0% idle CPU"
             }
             Row(
                 modifier = Modifier
@@ -432,13 +431,42 @@ fun SettingsBottomSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            SettingsSwitchRow(
-                title = "Ultra Battery Saver (Recommended)",
-                subtitle = "Updates strictly once per minute and stops all timers when screen is off.",
-                checked = settings.ultraBatterySaver,
-                onCheckedChange = { checked ->
-                    onUpdate { it.copy(ultraBatterySaver = checked) }
+            Text(
+                text = "Live Animation & Battery Mode",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ClockPowerMode.entries.forEach { mode ->
+                    val selected = settings.powerMode == mode
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) Color.White else Color(0xFF171921))
+                            .border(
+                                1.dp,
+                                if (selected) Color.White else Color(0xFF282B36),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onUpdate { it.copy(powerMode = mode) } }
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = mode.label,
+                            color = if (selected) Color.Black else Color.White.copy(alpha = 0.8f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
+            }
+            Text(
+                text = settings.powerMode.description,
+                color = Color.White.copy(alpha = 0.56f),
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
             )
 
             SettingsSwitchRow(

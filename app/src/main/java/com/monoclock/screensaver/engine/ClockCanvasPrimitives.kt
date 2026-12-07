@@ -261,7 +261,7 @@ class ClockCanvasPrimitives {
         minuteWidthRatio: Float = 0.025f,
         showSecondHand: Boolean = state.showSeconds
     ) {
-        val minAngle = Math.toRadians((state.minute + state.second / 60.0) * 6.0 - 90.0)
+        val minAngle = Math.toRadians((state.minute + state.continuousSecond / 60.0) * 6.0 - 90.0)
         val hourAngle = Math.toRadians(((state.hour12 % 12) + state.minute / 60.0) * 30.0 - 90.0)
 
         strokePaint.color = hourColor
@@ -286,7 +286,7 @@ class ClockCanvasPrimitives {
         )
 
         if (showSecondHand) {
-            val secAngle = Math.toRadians(state.second * 6.0 - 90.0)
+            val secAngle = Math.toRadians(state.continuousSecond * 6.0 - 90.0)
             strokePaint.color = secondColor
             strokePaint.strokeWidth = (radius * 0.014f).coerceAtLeast(1.2f)
             canvas.drawLine(

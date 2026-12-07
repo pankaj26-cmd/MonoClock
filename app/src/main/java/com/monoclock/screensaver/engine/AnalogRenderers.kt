@@ -70,7 +70,7 @@ internal object AnalogRenderers {
 
                 // Floating dot orbital marker for seconds/minutes
                 val markerAngle = Math.toRadians(
-                    (if (s.showSeconds) s.second else s.minute) * 6.0 - 90.0
+                    (if (s.showSeconds) s.continuousSecond else s.minute.toFloat()) * 6.0 - 90.0
                 )
                 p.accentPaint.color = s.accentColor
                 canvas.drawCircle(
@@ -84,7 +84,7 @@ internal object AnalogRenderers {
 
             "tubular_outline_hands" -> {
                 val r = u * 0.30f
-                val minAngle = Math.toRadians((s.minute + s.second / 60.0) * 6.0 - 90.0)
+                val minAngle = Math.toRadians((s.minute + s.continuousSecond / 60.0) * 6.0 - 90.0)
                 val hourAngle = Math.toRadians(((s.hour12 % 12) + s.minute / 60.0) * 30.0 - 90.0)
 
                 fun drawHollowHand(angle: Double, length: Float, thick: Float, color: Int) {
@@ -101,6 +101,12 @@ internal object AnalogRenderers {
 
                 drawHollowHand(hourAngle, r * 0.55f, (u * 0.045f).coerceAtLeast(4f), Color.WHITE)
                 drawHollowHand(minAngle, r * 0.82f, (u * 0.038f).coerceAtLeast(3.5f), s.accentColor)
+                if (s.showSeconds) {
+                    val secAng = Math.toRadians(s.continuousSecond * 6.0 - 90.0)
+                    p.strokePaint.color = s.accentColor
+                    p.strokePaint.strokeWidth = (u * 0.008f).coerceAtLeast(1.5f)
+                    canvas.drawLine(cx, cy, cx + (r * 0.90f * cos(secAng)).toFloat(), cy + (r * 0.90f * sin(secAng)).toFloat(), p.strokePaint)
+                }
                 p.fillPaint.color = Color.WHITE
                 canvas.drawCircle(cx, cy, (u * 0.020f).coerceAtLeast(2.5f), p.fillPaint)
                 p.fillPaint.color = Color.BLACK
@@ -162,7 +168,7 @@ internal object AnalogRenderers {
                 val rHour = u * 0.33f
                 val rMin = u * 0.21f
                 val hourRot = -((s.hour12 % 12) + s.minute / 60.0) * 30.0
-                val minRot = -(s.minute + s.second / 60.0) * 6.0
+                val minRot = -(s.minute + s.continuousSecond / 60.0) * 6.0
 
                 p.textPaint.typeface = p.sansMedium
                 p.textPaint.textAlign = Paint.Align.CENTER

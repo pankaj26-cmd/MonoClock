@@ -7,15 +7,33 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class ClockPowerMode(val label: String, val badge: String, val description: String) {
+    LIVE_SMOOTH(
+        label = "Live Smooth",
+        badge = "LIVE",
+        description = "Smooth real-time orbital & hand animations while visible (0% when screen off)."
+    ),
+    ECO_1HZ(
+        label = "1s Live Tick",
+        badge = "1Hz",
+        description = "Updates once every second for crisp ticking seconds with ultra-low CPU."
+    ),
+    ULTRA_1M(
+        label = "Ultra Saver (1m)",
+        badge = "ECO 1m",
+        description = "Updates strictly once every 60 seconds (~0.0% idle CPU)."
+    )
+}
+
 data class ClockSettings(
     val activeFaceId: String = "nothing_dot_stacked",
     val use24Hour: Boolean = true,
-    val showSeconds: Boolean = false,
-    val ultraBatterySaver: Boolean = true,
+    val showSeconds: Boolean = true,
+    val powerMode: ClockPowerMode = ClockPowerMode.LIVE_SMOOTH,
     val showBattery: Boolean = true,
     val showDate: Boolean = true,
     val burnInShift: Boolean = true,
-    val screensaverBrightness: Float = 0.65f,
+    val screensaverBrightness: Float = 0.72f,
     val accentColorIndex: Int = 0,
     val aodEnabled: Boolean = false,
     val aodAutoOffMinutes: Int = 15,
@@ -28,6 +46,9 @@ data class ClockSettings(
     val pocketGuard: Boolean = true,
     val spatialParallax: Boolean = true
 ) {
+    val ultraBatterySaver: Boolean
+        get() = powerMode == ClockPowerMode.ULTRA_1M
+
     fun resolveAccent(face: ClockFaceSpec): Int {
         return if (accentColorIndex in 1 until ClockCatalog.accentPalette.size) {
             ClockCatalog.accentPalette[accentColorIndex].color
@@ -36,11 +57,11 @@ data class ClockSettings(
         }
     }
 
-    /**
-     * When Ultra Battery Saver is ON, we refresh strictly once every 60 seconds
-     * (0% CPU between minute boundaries), ignoring per-second animations.
-     */
-    fun effectiveShowSeconds(): Boolean = showSeconds && !ultraBatterySaver
+    fun effectiveShowSeconds(): Boolean =
+        powerMode != ClockPowerMode.ULTRA_1M && showSeconds
+
+    fun effectiveSmoothAnimation(): Boolean =
+        powerMode == ClockPowerMode.LIVE_SMOOTH
 }
 
 class ClockPreferences private constructor(private val appContext: Context) {
@@ -64,15 +85,19 @@ class ClockPreferences private constructor(private val appContext: Context) {
     }
 
     private fun readSettings(): ClockSettings {
+        val modeName = prefs.getString(KEY_POWER_MODE, ClockPowerMode.LIVE_SMOOTH.name)
+        val powerMode = ClockPowerMode.entries.firstOrNull { it.name == modeName }
+            ?: ClockPowerMode.LIVE_SMOOTH
+
         return ClockSettings(
             activeFaceId = prefs.getString(KEY_ACTIVE_FACE, "nothing_dot_stacked") ?: "nothing_dot_stacked",
             use24Hour = prefs.getBoolean(KEY_USE_24H, true),
-            showSeconds = prefs.getBoolean(KEY_SHOW_SECONDS, false),
-            ultraBatterySaver = prefs.getBoolean(KEY_ULTRA_BATTERY, true),
+            showSeconds = prefs.getBoolean(KEY_SHOW_SECONDS, true),
+            powerMode = powerMode,
             showBattery = prefs.getBoolean(KEY_SHOW_BATTERY, true),
             showDate = prefs.getBoolean(KEY_SHOW_DATE, true),
             burnInShift = prefs.getBoolean(KEY_BURN_IN_SHIFT, true),
-            screensaverBrightness = prefs.getFloat(KEY_BRIGHTNESS, 0.65f).coerceIn(0.10f, 1.0f),
+            screensaverBrightness = prefs.getFloat(KEY_BRIGHTNESS, 0.72f).coerceIn(0.10f, 1.0f),
             accentColorIndex = prefs.getInt(KEY_ACCENT_INDEX, 0),
             aodEnabled = prefs.getBoolean(KEY_AOD_ENABLED, false),
             aodAutoOffMinutes = prefs.getInt(KEY_AOD_AUTO_OFF, 15),
@@ -99,7 +124,7 @@ class ClockPreferences private constructor(private val appContext: Context) {
             .putString(KEY_ACTIVE_FACE, next.activeFaceId)
             .putBoolean(KEY_USE_24H, next.use24Hour)
             .putBoolean(KEY_SHOW_SECONDS, next.showSeconds)
-            .putBoolean(KEY_ULTRA_BATTERY, next.ultraBatterySaver)
+            .putString(KEY_POWER_MODE, next.powerMode.name)
             .putBoolean(KEY_SHOW_BATTERY, next.showBattery)
             .putBoolean(KEY_SHOW_DATE, next.showDate)
             .putBoolean(KEY_BURN_IN_SHIFT, next.burnInShift)
@@ -134,7 +159,7 @@ class ClockPreferences private constructor(private val appContext: Context) {
         private const val KEY_ACTIVE_FACE = "active_face_id"
         private const val KEY_USE_24H = "use_24h"
         private const val KEY_SHOW_SECONDS = "show_seconds"
-        private const val KEY_ULTRA_BATTERY = "ultra_battery_saver"
+        private const val KEY_POWER_MODE = "power_mode"
         private const val KEY_SHOW_BATTERY = "show_battery"
         private const val KEY_SHOW_DATE = "show_date"
         private const val KEY_BURN_IN_SHIFT = "burn_in_shift"

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockCategory
 import com.monoclock.screensaver.data.ClockFaceSpec
+import com.monoclock.screensaver.data.ClockPowerMode
 import com.monoclock.screensaver.data.ClockSettings
 
 @Composable
@@ -84,7 +85,7 @@ fun ClockGalleryScreen(
         ClockCatalog.findById(settings.activeFaceId)
     }
     val cardRenderSettings = remember(settings) {
-        settings.copy(ultraBatterySaver = false, showSeconds = true)
+        settings.copy(powerMode = ClockPowerMode.LIVE_SMOOTH, showSeconds = true)
     }
 
     Column(
@@ -156,8 +157,8 @@ fun ClockGalleryScreen(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (settings.ultraBatterySaver) "ECO 1m" else if (settings.showSeconds) "LIVE 1s" else "ECO 1m",
-                        color = if (settings.ultraBatterySaver) Color(0xFF6EE7B7) else Color.White,
+                        text = settings.powerMode.badge,
+                        color = if (settings.ultraBatterySaver) Color(0xFF6EE7B7) else Color(0xFF7FE5FF),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )

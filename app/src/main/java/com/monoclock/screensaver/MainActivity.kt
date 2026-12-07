@@ -135,7 +135,7 @@ private fun MonoClockApp() {
     val inGallery = previewFace == null
     val tick = rememberLiveClockTick(
         needsPerSecond = if (inGallery) true else settings.effectiveShowSeconds(),
-        needsSmooth = inGallery || settings.effectiveShowSeconds()
+        needsSmooth = inGallery || settings.effectiveSmoothAnimation()
     )
 
     BackHandler(enabled = previewFace != null) {

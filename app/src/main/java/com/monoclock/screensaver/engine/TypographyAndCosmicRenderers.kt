@@ -247,12 +247,14 @@ internal object TypographyAndCosmicRenderers {
 
             "halo_radial_pulse" -> {
                 val r = u * 0.34f
-                // Fine radial tick halo
+                // Fine radial tick halo with sweeping live pulse tick
+                val activeTick = ((s.continuousSecond / 60f) * 72f).toInt() % 72
                 for (i in 0 until 72) {
                     val rad = Math.toRadians(i * 5.0 - 90.0)
-                    val inner = r * 0.84f
-                    p.strokePaint.color = Color.argb(if (i % 6 == 0) 90 else 40, 255, 255, 255)
-                    p.strokePaint.strokeWidth = 1.4f
+                    val isSweep = s.showSeconds && kotlin.math.abs(i - activeTick) <= 1
+                    val inner = r * (if (isSweep) 0.78f else 0.84f)
+                    p.strokePaint.color = if (isSweep) s.accentColor else Color.argb(if (i % 6 == 0) 90 else 40, 255, 255, 255)
+                    p.strokePaint.strokeWidth = if (isSweep) 2.2f else 1.4f
                     canvas.drawLine(
                         cx + (inner * cos(rad)).toFloat(),
                         cy + (inner * sin(rad)).toFloat(),
@@ -293,7 +295,8 @@ internal object TypographyAndCosmicRenderers {
 
             "minimal_twin_eyes" -> {
                 val eyeW = u * 0.095f
-                val eyeH = u * 0.072f
+                val blinking = s.showSeconds && (s.continuousSecond % 5f) > 4.78f
+                val eyeH = if (blinking) u * 0.014f else u * 0.072f
                 val gap = u * 0.075f
                 val eyeCy = cy - u * 0.04f
                 val corner = u * 0.022f
@@ -308,17 +311,19 @@ internal object TypographyAndCosmicRenderers {
                 p.textPaint.textSize = u * 0.044f
                 p.textPaint.color = Color.WHITE
                 p.textPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText("${s.hhStr}:${s.mmStr}", cx, s.height * 0.79f + s.shiftY, p.textPaint)
+                val colon = if (s.showSeconds && s.second % 2 == 1) " " else ":"
+                canvas.drawText("${s.hhStr}$colon${s.mmStr}", cx, s.height * 0.79f + s.shiftY, p.textPaint)
                 p.drawFooterInfo(canvas, s, 0.86f, includeDate = true)
             }
 
             "solar_eclipse_corona" -> {
                 val r = u * 0.25f
+                val breath = if (s.showSeconds) (1.0f + 0.14f * sin(s.continuousSecond * 1.6f)) else 1.0f
                 // Soft corona glow on left edge of eclipse ring
                 p.fillPaint.shader = RadialGradient(
                     cx - r * 0.78f,
                     cy,
-                    r * 1.15f,
+                    r * 1.15f * breath,
                     intArrayOf(
                         Color.argb(145, Color.red(s.accentColor), Color.green(s.accentColor), Color.blue(s.accentColor)),
                         Color.argb(35, Color.red(s.accentColor), Color.green(s.accentColor), Color.blue(s.accentColor)),

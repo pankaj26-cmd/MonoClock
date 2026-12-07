@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockFaceSpec
+import com.monoclock.screensaver.data.ClockPowerMode
 import com.monoclock.screensaver.data.ClockSettings
 
 /**
@@ -232,7 +233,7 @@ fun ClockPreviewDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
-                                text = if (settings.ultraBatterySaver) "ECO" else "1Hz",
+                                text = settings.powerMode.badge,
                                 color = Color(0xFF6EE7B7),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
@@ -288,23 +289,27 @@ fun ClockPreviewDetailScreen(
                         onClick = { onUpdateSettings { it.copy(use24Hour = !it.use24Hour) } }
                     )
                     QuickToggleChip(
+                        label = settings.powerMode.badge,
+                        active = true,
+                        onClick = {
+                            onUpdateSettings {
+                                val entries = ClockPowerMode.entries
+                                val next = entries[(entries.indexOf(it.powerMode) + 1) % entries.size]
+                                it.copy(powerMode = next)
+                            }
+                        }
+                    )
+                    QuickToggleChip(
                         label = "Seconds",
                         active = settings.effectiveShowSeconds(),
                         onClick = {
                             onUpdateSettings {
                                 if (it.ultraBatterySaver) {
-                                    it.copy(ultraBatterySaver = false, showSeconds = true)
+                                    it.copy(powerMode = ClockPowerMode.LIVE_SMOOTH, showSeconds = true)
                                 } else {
                                     it.copy(showSeconds = !it.showSeconds)
                                 }
                             }
-                        }
-                    )
-                    QuickToggleChip(
-                        label = "Eco Saver",
-                        active = settings.ultraBatterySaver,
-                        onClick = {
-                            onUpdateSettings { it.copy(ultraBatterySaver = !it.ultraBatterySaver) }
                         }
                     )
                     QuickToggleChip(

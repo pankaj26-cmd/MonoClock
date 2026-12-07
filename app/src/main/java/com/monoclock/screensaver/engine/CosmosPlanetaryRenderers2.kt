@@ -87,6 +87,13 @@ internal object CosmosPlanetaryRenderers2 {
                 p.textPaint.textAlign = Paint.Align.CENTER
                 canvas.drawText("${s.hhStr}:${s.mmStr}", cx, arcCy - arcR * 0.45f, p.textPaint)
 
+                if (s.showSeconds) {
+                    p.textPaint.typeface = p.monoBold
+                    p.textPaint.textSize = u * 0.036f
+                    p.textPaint.color = s.accentColor
+                    canvas.drawText("${s.ssStr}s", cx, arcCy - arcR * 0.22f, p.textPaint)
+                }
+
                 p.drawFooterInfo(canvas, s, 0.90f, includeDate = true)
             }
 
@@ -96,11 +103,17 @@ internal object CosmosPlanetaryRenderers2 {
                 val litSegments = ((s.batteryPercent / 100f) * segments).toInt().coerceIn(0, segments)
                 val innerR = r * 0.85f
 
+                val sweepIdx = ((s.continuousSecond / 60f) * segments).toInt() % segments
                 for (i in 0 until segments) {
                     val rad = Math.toRadians((i.toDouble() / segments) * 360.0 - 90.0)
                     val isLit = i < litSegments
-                    p.strokePaint.color = if (isLit) s.accentColor else Color.argb(40, 255, 255, 255)
-                    p.strokePaint.strokeWidth = if (isLit) (u * 0.012f).coerceAtLeast(2.2f) else (u * 0.006f).coerceAtLeast(1.2f)
+                    val isPulse = s.showSeconds && i == sweepIdx
+                    p.strokePaint.color = when {
+                        isPulse -> Color.WHITE
+                        isLit -> s.accentColor
+                        else -> Color.argb(40, 255, 255, 255)
+                    }
+                    p.strokePaint.strokeWidth = if (isLit || isPulse) (u * 0.012f).coerceAtLeast(2.2f) else (u * 0.006f).coerceAtLeast(1.2f)
                     p.strokePaint.strokeCap = Paint.Cap.ROUND
                     canvas.drawLine(
                         cx + (innerR * cos(rad)).toFloat(),

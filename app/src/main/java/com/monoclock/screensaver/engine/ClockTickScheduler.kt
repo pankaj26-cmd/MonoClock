@@ -157,7 +157,7 @@ class ClockTickScheduler private constructor(private val appContext: Context) {
 
         val now = System.currentTimeMillis()
         val delayMs = when {
-            smoothListeners.isNotEmpty() -> 33L
+            smoothListeners.isNotEmpty() -> 45L // ~22fps fluid orbital motion with low CPU draw
             secondListeners.isNotEmpty() -> (1000L - (now % 1000L)).coerceIn(50L, 1000L)
             else -> (60_000L - (now % 60_000L)).coerceIn(250L, 60_000L)
         }
