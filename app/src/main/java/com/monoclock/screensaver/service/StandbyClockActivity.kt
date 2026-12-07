@@ -1,5 +1,6 @@
 package com.monoclock.screensaver.service
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,21 +19,32 @@ import com.monoclock.screensaver.engine.PocketProximityGuard
 
 /**
  * Full-screen pure AMOLED Screensaver & Always-On Display (AOD) Activity.
+ * - Single-tap / Lock-Screen Wake mode auto-dismisses within 10s (configurable) to save battery.
  * - Supports Shake-to-Move bounce physics & Spatial Tilt Parallax.
  * - Hardware Proximity Pocket Guard turns screen off if covered > 1.5s.
- * - Single-tap on Now-Playing Music Pill toggles play/pause.
- * - Double-tap anywhere to unlock/exit in AOD mode (single-tap in StandBy preview).
  */
 class StandbyClockActivity : ComponentActivity() {
 
     private var clockView: LiveClockView? = null
     private var pocketGuard: PocketProximityGuard? = null
+    private var hintView: TextView? = null
     private val autoOffHandler = Handler(Looper.getMainLooper())
     private var isAodMode: Boolean = false
+    private var peekSeconds: Int = 0
 
-    private val autoOffRunnable = Runnable {
+    private val peekDismissRunnable = Runnable {
+        AodTriggerService.suppressNextScreenOff = true
         AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        clockView?.stopListening()
+        finishAndRemoveTask()
+    }
+
+    private val autoOffRunnable = Runnable {
+        AodTriggerService.suppressNextScreenOff = true
+        AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        clockView?.stopListening()
         finishAndRemoveTask()
     }
 
@@ -40,6 +52,8 @@ class StandbyClockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
+        peekSeconds = intent.getIntExtra(EXTRA_PEEK_SECONDS, 0)
+
         val prefs = ClockPreferences.getInstance(this)
         prefs.reload()
         val settings = prefs.settings.value
@@ -82,20 +96,20 @@ class StandbyClockActivity : ComponentActivity() {
 
         if (settings.pocketGuard) {
             pocketGuard = PocketProximityGuard(this) {
+                AodTriggerService.suppressNextScreenOff = true
                 AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 finishAndRemoveTask()
             }
         }
 
-        val shakeMsg = if (settings.shakeToMove) " • Shake phone to move clock" else ""
         val hint = TextView(this).apply {
-            text = if (isAodMode) "Double-tap to exit$shakeMsg" else "Tap to exit$shakeMsg"
             textSize = 12f
             setTextColor(android.graphics.Color.argb(155, 255, 255, 255))
             setPadding(0, 0, 0, 56)
             gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
         }
+        hintView = hint
         root.addView(
             hint,
             FrameLayout.LayoutParams(
@@ -103,23 +117,10 @@ class StandbyClockActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
-        hint.postDelayed({
-            hint.animate().alpha(0f).setDuration(600L).start()
-        }, 2800L)
+        updateHintText(settings.shakeToMove)
 
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                // Check if user tapped the Now-Playing Music Pill region
-                val w = root.width.toFloat().coerceAtLeast(1f)
-                val h = root.height.toFloat().coerceAtLeast(1f)
-                val inMusicPill = prefs.settings.value.showMusicPill &&
-                    MediaStateRepository.nowPlaying.value != null &&
-                    e.x in (w * 0.10f)..(w * 0.90f) &&
-                    e.y in (h * 0.72f)..(h * 0.87f)
-                if (inMusicPill && MediaStateRepository.togglePlayPause()) {
-                    return true
-                }
-
                 if (!isAodMode) {
                     finish()
                     return true
@@ -146,12 +147,42 @@ class StandbyClockActivity : ComponentActivity() {
 
         setContentView(root)
         hideSystemBars()
+        scheduleAutoDismiss(settings.aodAutoOffMinutes)
+    }
 
-        if (isAodMode && settings.aodAutoOffMinutes > 0) {
-            autoOffHandler.postDelayed(
-                autoOffRunnable,
-                settings.aodAutoOffMinutes * 60_000L
-            )
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
+        peekSeconds = intent.getIntExtra(EXTRA_PEEK_SECONDS, 0)
+        val settings = ClockPreferences.getInstance(this).settings.value
+        updateHintText(settings.shakeToMove)
+        scheduleAutoDismiss(settings.aodAutoOffMinutes)
+    }
+
+    private fun updateHintText(shakeEnabled: Boolean) {
+        val hint = hintView ?: return
+        val shakeMsg = if (shakeEnabled) " • Shake to move" else ""
+        hint.text = when {
+            peekSeconds > 0 -> "Closes in ${peekSeconds}s • Double-tap to exit$shakeMsg"
+            isAodMode -> "Double-tap to exit$shakeMsg"
+            else -> "Tap to exit$shakeMsg"
+        }
+        hint.animate().cancel()
+        hint.alpha = 1f
+        hint.postDelayed({
+            hint.animate().alpha(0f).setDuration(600L).start()
+        }, 2800L)
+    }
+
+    private fun scheduleAutoDismiss(aodAutoOffMinutes: Int) {
+        autoOffHandler.removeCallbacks(peekDismissRunnable)
+        autoOffHandler.removeCallbacks(autoOffRunnable)
+
+        if (peekSeconds > 0) {
+            autoOffHandler.postDelayed(peekDismissRunnable, peekSeconds * 1000L)
+        } else if (isAodMode && aodAutoOffMinutes > 0) {
+            autoOffHandler.postDelayed(autoOffRunnable, aodAutoOffMinutes * 60_000L)
         }
     }
 
@@ -175,6 +206,7 @@ class StandbyClockActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        autoOffHandler.removeCallbacks(peekDismissRunnable)
         autoOffHandler.removeCallbacks(autoOffRunnable)
         if (isAodMode) {
             AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
@@ -202,6 +234,7 @@ class StandbyClockActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FACE_ID = "extra_face_id"
         const val EXTRA_AOD_MODE = "extra_aod_mode"
+        const val EXTRA_PEEK_SECONDS = "extra_peek_seconds"
 
         @Volatile
         var isShowingNow: Boolean = false

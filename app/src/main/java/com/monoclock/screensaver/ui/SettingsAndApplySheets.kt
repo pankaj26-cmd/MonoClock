@@ -306,12 +306,45 @@ fun SettingsBottomSheet(
 
             SettingsSwitchRow(
                 title = "Single-Tap / Lock-Screen Wake",
-                subtitle = "Shows screensaver clock when lock screen wakes (tap-to-wake) or when tapping Live Wallpaper.",
+                subtitle = "Shows screensaver clock for ${settings.lockScreenPeekSeconds}s on lock wake or wallpaper tap, then auto-closes to save battery.",
                 checked = settings.lockScreenTapToShow,
                 onCheckedChange = { checked ->
                     onUpdate { it.copy(lockScreenTapToShow = checked) }
                 }
             )
+
+            Text(
+                text = "Single-Tap Auto-Hide Duration",
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 20, 30).forEach { secs ->
+                    val selected = settings.lockScreenPeekSeconds == secs
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) Color.White else Color(0xFF171921))
+                            .border(
+                                1.dp,
+                                if (selected) Color.White else Color(0xFF282B36),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onUpdate { it.copy(lockScreenPeekSeconds = secs) } }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = "${secs}s",
+                            color = if (selected) Color.Black else Color.White.copy(alpha = 0.78f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
 
             SettingsSwitchRow(
                 title = "Shake Device to Move Clock",

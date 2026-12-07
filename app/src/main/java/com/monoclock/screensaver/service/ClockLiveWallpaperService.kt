@@ -82,6 +82,10 @@ class ClockLiveWallpaperService : WallpaperService() {
                     if (!moved && dt < 350L) {
                         val launch = Intent(applicationContext, StandbyClockActivity::class.java).apply {
                             putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
+                            putExtra(
+                                StandbyClockActivity.EXTRA_PEEK_SECONDS,
+                                settings.lockScreenPeekSeconds.coerceAtLeast(5)
+                            )
                             addFlags(
                                 Intent.FLAG_ACTIVITY_NEW_TASK or
                                     Intent.FLAG_ACTIVITY_SINGLE_TOP or

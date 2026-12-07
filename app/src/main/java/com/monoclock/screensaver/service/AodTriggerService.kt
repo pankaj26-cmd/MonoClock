@@ -55,25 +55,35 @@ class AodTriggerService : Service() {
 
             when (action) {
                 Intent.ACTION_SCREEN_OFF -> {
+                    if (suppressNextScreenOff) {
+                        suppressNextScreenOff = false
+                        return
+                    }
                     if (!settings.aodEnabled || StandbyClockActivity.isShowingNow) return
-                    launchScreensaver(context, delayMs = 180L)
+                    launchScreensaver(context, delayMs = 180L, peekSeconds = 0)
                 }
                 Intent.ACTION_SCREEN_ON -> {
+                    suppressNextScreenOff = false
                     if (!settings.lockScreenTapToShow) return
                     val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                     if (keyguard?.isKeyguardLocked == true) {
-                        launchScreensaver(context, delayMs = 60L)
+                        launchScreensaver(
+                            context,
+                            delayMs = 60L,
+                            peekSeconds = settings.lockScreenPeekSeconds.coerceAtLeast(5)
+                        )
                     }
                 }
             }
         }
     }
 
-    private fun launchScreensaver(context: Context, delayMs: Long) {
+    private fun launchScreensaver(context: Context, delayMs: Long, peekSeconds: Int) {
         mainHandler.removeCallbacksAndMessages(null)
         mainHandler.postDelayed({
             val launch = Intent(context, StandbyClockActivity::class.java).apply {
                 putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
+                putExtra(StandbyClockActivity.EXTRA_PEEK_SECONDS, peekSeconds)
                 addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
@@ -182,6 +192,9 @@ class AodTriggerService : Service() {
 
         @Volatile
         var lastDismissedAtMillis: Long = 0L
+
+        @Volatile
+        var suppressNextScreenOff: Boolean = false
 
         fun syncServiceState(context: Context, enabled: Boolean) {
             val intent = Intent(context, AodTriggerService::class.java)
