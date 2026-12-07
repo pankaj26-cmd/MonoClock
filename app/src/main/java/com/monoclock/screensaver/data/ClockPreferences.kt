@@ -20,7 +20,13 @@ data class ClockSettings(
     val aodEnabled: Boolean = false,
     val aodAutoOffMinutes: Int = 15,
     val lockScreenTapToShow: Boolean = true,
-    val shakeToMove: Boolean = true
+    val shakeToMove: Boolean = true,
+    val showMusicPill: Boolean = true,
+    val showEdgeGlow: Boolean = true,
+    val showWeatherPill: Boolean = true,
+    val warpChargeRing: Boolean = true,
+    val pocketGuard: Boolean = true,
+    val spatialParallax: Boolean = true
 ) {
     fun resolveAccent(face: ClockFaceSpec): Int {
         return if (accentColorIndex in 1 until ClockCatalog.accentPalette.size) {
@@ -71,7 +77,13 @@ class ClockPreferences private constructor(private val appContext: Context) {
             aodEnabled = prefs.getBoolean(KEY_AOD_ENABLED, false),
             aodAutoOffMinutes = prefs.getInt(KEY_AOD_AUTO_OFF, 15),
             lockScreenTapToShow = prefs.getBoolean(KEY_LOCK_TAP_SHOW, true),
-            shakeToMove = prefs.getBoolean(KEY_SHAKE_TO_MOVE, true)
+            shakeToMove = prefs.getBoolean(KEY_SHAKE_TO_MOVE, true),
+            showMusicPill = prefs.getBoolean(KEY_SHOW_MUSIC_PILL, true),
+            showEdgeGlow = prefs.getBoolean(KEY_SHOW_EDGE_GLOW, true),
+            showWeatherPill = prefs.getBoolean(KEY_SHOW_WEATHER_PILL, true),
+            warpChargeRing = prefs.getBoolean(KEY_WARP_CHARGE_RING, true),
+            pocketGuard = prefs.getBoolean(KEY_POCKET_GUARD, true),
+            spatialParallax = prefs.getBoolean(KEY_SPATIAL_PARALLAX, true)
         )
     }
 
@@ -97,6 +109,12 @@ class ClockPreferences private constructor(private val appContext: Context) {
             .putInt(KEY_AOD_AUTO_OFF, next.aodAutoOffMinutes)
             .putBoolean(KEY_LOCK_TAP_SHOW, next.lockScreenTapToShow)
             .putBoolean(KEY_SHAKE_TO_MOVE, next.shakeToMove)
+            .putBoolean(KEY_SHOW_MUSIC_PILL, next.showMusicPill)
+            .putBoolean(KEY_SHOW_EDGE_GLOW, next.showEdgeGlow)
+            .putBoolean(KEY_SHOW_WEATHER_PILL, next.showWeatherPill)
+            .putBoolean(KEY_WARP_CHARGE_RING, next.warpChargeRing)
+            .putBoolean(KEY_POCKET_GUARD, next.pocketGuard)
+            .putBoolean(KEY_SPATIAL_PARALLAX, next.spatialParallax)
             .commit()
         _settings.value = next
         notifyServices()
@@ -126,6 +144,12 @@ class ClockPreferences private constructor(private val appContext: Context) {
         private const val KEY_AOD_AUTO_OFF = "aod_auto_off_minutes"
         private const val KEY_LOCK_TAP_SHOW = "lock_screen_tap_to_show"
         private const val KEY_SHAKE_TO_MOVE = "shake_to_move"
+        private const val KEY_SHOW_MUSIC_PILL = "show_music_pill"
+        private const val KEY_SHOW_EDGE_GLOW = "show_edge_glow"
+        private const val KEY_SHOW_WEATHER_PILL = "show_weather_pill"
+        private const val KEY_WARP_CHARGE_RING = "warp_charge_ring"
+        private const val KEY_POCKET_GUARD = "pocket_guard"
+        private const val KEY_SPATIAL_PARALLAX = "spatial_parallax"
 
         @Volatile
         private var instance: ClockPreferences? = null

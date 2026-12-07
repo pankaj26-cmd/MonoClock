@@ -11,6 +11,7 @@ import android.view.View
 import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockPreferences
 import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.data.WeatherSolarRepository
 import com.monoclock.screensaver.engine.ClockFaceRenderer
 import com.monoclock.screensaver.engine.ClockTickScheduler
 import com.monoclock.screensaver.engine.ShakeMotionController
@@ -22,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Lightweight AMOLED View backed by ClockFaceRenderer, ClockTickScheduler,
- * and optional ShakeMotionController for playful bounce-around-screen physics.
+ * ShakeMotionController (shake + spatial tilt), MediaStateRepository, and WeatherSolarRepository.
  */
 @SuppressLint("ViewConstructor")
 class LiveClockView(
@@ -30,7 +31,7 @@ class LiveClockView(
     private val overrideFaceId: String? = null,
     private val isPreviewCard: Boolean = false,
     private val applyBrightnessDim: Boolean = false,
-    private val enableShake: Boolean = false
+    private val enableMotion: Boolean = false
 ) : View(context), ClockTickScheduler.Listener {
 
     private val renderer = ClockFaceRenderer()
@@ -41,6 +42,10 @@ class LiveClockView(
     private var nowMillis: Long = System.currentTimeMillis()
     private var batteryPercent: Int = 100
     private var isCharging: Boolean = false
+    private var nowPlaying: NowPlayingState? = MediaStateRepository.nowPlaying.value
+    private var weatherLabel: String? = WeatherSolarRepository.weather.value.label
+    private var alertUntilMillis: Long = MediaStateRepository.alertPulseUntilMillis.value
+
     private var attachedScope: CoroutineScope? = null
     private var collectJob: Job? = null
     private var receiverRegistered = false
@@ -49,7 +54,7 @@ class LiveClockView(
     private var motionY: Float = 0f
     private var motionTiltDeg: Float = 0f
 
-    private val shakeController: ShakeMotionController? = if (enableShake) {
+    private val shakeController: ShakeMotionController? = if (enableMotion) {
         ShakeMotionController(context) { ox, oy, tilt ->
             motionX = ox
             motionY = oy
@@ -64,7 +69,7 @@ class LiveClockView(
         override fun onReceive(context: Context, intent: Intent) {
             preferences.reload()
             currentSettings = preferences.settings.value
-            syncShakeState()
+            syncMotionState()
             registerAppropriateTickRate()
             invalidate()
         }
@@ -92,6 +97,9 @@ class LiveClockView(
     fun startListening() {
         preferences.reload()
         currentSettings = preferences.settings.value
+        if (currentSettings.showWeatherPill) {
+            WeatherSolarRepository.refreshIfStale(context)
+        }
 
         if (!receiverRegistered) {
             val filter = IntentFilter(ClockPreferences.ACTION_CLOCK_SETTINGS_CHANGED)
@@ -108,15 +116,40 @@ class LiveClockView(
             val scope = CoroutineScope(Dispatchers.Main.immediate)
             attachedScope = scope
             collectJob = scope.launch {
-                preferences.settings.collect { next ->
-                    currentSettings = next
-                    syncShakeState()
-                    registerAppropriateTickRate()
-                    invalidate()
+                launch {
+                    preferences.settings.collect { next ->
+                        currentSettings = next
+                        if (next.showWeatherPill) {
+                            WeatherSolarRepository.refreshIfStale(context)
+                        }
+                        syncMotionState()
+                        registerAppropriateTickRate()
+                        invalidate()
+                    }
+                }
+                launch {
+                    MediaStateRepository.nowPlaying.collect { media ->
+                        nowPlaying = media
+                        registerAppropriateTickRate()
+                        invalidate()
+                    }
+                }
+                launch {
+                    MediaStateRepository.alertPulseUntilMillis.collect { until ->
+                        alertUntilMillis = until
+                        registerAppropriateTickRate()
+                        invalidate()
+                    }
+                }
+                launch {
+                    WeatherSolarRepository.weather.collect { snap ->
+                        weatherLabel = snap.label
+                        invalidate()
+                    }
                 }
             }
         }
-        syncShakeState()
+        syncMotionState()
         registerAppropriateTickRate()
         invalidate()
     }
@@ -137,13 +170,11 @@ class LiveClockView(
         }
     }
 
-    fun recenterClock() {
-        shakeController?.resetToCenter()
-    }
-
-    private fun syncShakeState() {
+    private fun syncMotionState() {
         val controller = shakeController ?: return
-        if (currentSettings.shakeToMove) {
+        controller.enableShakeBounce = currentSettings.shakeToMove
+        controller.enableSpatialParallax = currentSettings.spatialParallax
+        if (currentSettings.shakeToMove || currentSettings.spatialParallax) {
             controller.start()
         } else {
             controller.resetToCenter()
@@ -154,14 +185,24 @@ class LiveClockView(
     private fun registerAppropriateTickRate() {
         val faceId = overrideFaceId ?: currentSettings.activeFaceId
         val face = ClockCatalog.findById(faceId)
+        val alertBurstActive = currentSettings.showEdgeGlow && System.currentTimeMillis() < alertUntilMillis
         val needsSeconds = currentSettings.effectiveShowSeconds() && face.supportsSeconds
-        scheduler.register(this, needsPerSecond = needsSeconds)
+        scheduler.register(
+            this,
+            needsPerSecond = needsSeconds,
+            needsSmooth = alertBurstActive
+        )
     }
 
     override fun onClockTick(nowMillis: Long, batteryPercent: Int, isCharging: Boolean) {
+        val wasBurst = this.nowMillis < alertUntilMillis
         this.nowMillis = nowMillis
         this.batteryPercent = batteryPercent
         this.isCharging = isCharging
+        // Automatically downgrade back to 1m / 1Hz as soon as 10s notification burst expires
+        if (wasBurst && nowMillis >= alertUntilMillis) {
+            registerAppropriateTickRate()
+        }
         invalidate()
     }
 
@@ -179,7 +220,10 @@ class LiveClockView(
             applyBrightnessDim = applyBrightnessDim,
             motionX = motionX,
             motionY = motionY,
-            motionTiltDeg = motionTiltDeg
+            motionTiltDeg = motionTiltDeg,
+            nowPlaying = nowPlaying,
+            weatherLabel = weatherLabel,
+            alertUntilMillis = alertUntilMillis
         )
     }
 }

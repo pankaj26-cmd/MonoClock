@@ -1,14 +1,14 @@
 # MonoClock — AMOLED Live Clock & Ultra-Low-Battery Screensaver
 
-**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **64 real-time animated clock faces** engineered for minimal battery drain.
+**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **66 real-time animated clock faces** engineered for minimal battery drain.
 
 ---
 
 ## Key Features
 
 - **2.5s Animated Launch Splash** — Custom animated MonoClock orbital ring, red 12-o'clock dot, and sweeping clock hands transitioning smoothly into the gallery.
-- **64 Live AMOLED Clock Faces** across 5 categories:
-  - **Cosmos & Space (25 faces)** — *Bal Hanuman* (reaching to eat the glowing Sun), *Solar Spiral* (all 8 planets rotating spirally around the Sun), *Earth & Moon*, *Red Planet (Mars)*, *Ice Giant (Uranus)*, *Neptune Deep*, *Pluto & Charon*, *Saturn Chronos*, *Planetary Orbit*, *Event Horizon*, *Binary Pulsar*, *Comet Sweep*, *Spiral Galaxy*, *Galilean Moons*, *Lunar Phase*, *Astrolabe Dial*, *Solar Corona*, *Perseid Shower*, *Supernova Ring*, *Kepler Orbits*, *Orbital Telemetry*, *Solar Eclipse*, *Moon & Stars*, *Halo Tick Ring*, *Twin Minimal*.
+- **66 Live AMOLED Clock Faces** across 5 categories:
+  - **Cosmos & Space (27 faces)** — *Bal Hanuman* (reaching to eat the glowing Sun), *Solar Horizon* (live sunrise/sunset arc), *Warp Charge* (36-segment battery gauge), *Solar Spiral* (all 8 planets rotating spirally around the Sun), *Earth & Moon*, *Red Planet (Mars)*, *Ice Giant (Uranus)*, *Neptune Deep*, *Pluto & Charon*, *Saturn Chronos*, *Planetary Orbit*, *Event Horizon*, *Binary Pulsar*, *Comet Sweep*, *Spiral Galaxy*, *Galilean Moons*, *Lunar Phase*, *Astrolabe Dial*, *Solar Corona*, *Perseid Shower*, *Supernova Ring*, *Kepler Orbits*, *Orbital Telemetry*, *Solar Eclipse*, *Moon & Stars*, *Halo Tick Ring*, *Twin Minimal*.
   - **Dot Matrix & Retro (4 faces)** — *Nothing Dot Stack*, *Nothing Dot Line*, *Retro LED Pixel*, *Wireframe Flip*.
   - **Analog (11 faces)** — *Horizon Split*, *Scallop Dial*, *Hollow Hands*, *Concentric Dial*, *Spiral Numbers*, *Crescent Ring*, *Half-Dial Arc*, *Dual Time Cards (Local + UTC)*, *Quad Cluster*, *Perimeter Analog*, *Elliptical Dial*.
   - **Digital (14 faces)** — *Heart Beat*, *Side Edge Vertical*, *Bold Stack*, *Framed Ratio*, *Hairline Stack*, *Left Telemetry*, *Gradient Beam*, *Coral Duo*, *Lime Pill*, *Status Pill*, *Squircle & Scallop*, *Compact Card PM*, *Sage Hairline*, *Pure Rounded*.
@@ -21,7 +21,13 @@
   4. **Instant StandBy Mode** (`StandbyClockActivity`) — One-tap fullscreen desk/nightstand clock.
 - **Interactive Lock-Screen & Shake Physics**:
   - **Single-Tap / Lock-Screen Wake (`lockScreenTapToShow`)** — Tapping the live wallpaper or waking the lock screen (`ACTION_SCREEN_ON`) opens your live screensaver clock face directly on the lock screen (double-tap to exit).
-  - **Shake-to-Move Clock (`ShakeMotionController`)** — Shaking your phone playfully glides and bounces the clock face around the screen using damped accelerometer physics (`0fps` auto-sleep when settled, zero sensor usage when screensaver is closed).
+  - **Shake-to-Move Clock & Spatial Parallax (`ShakeMotionController`)** — Shaking your phone glides and bounces the clock face around the screen with elastic physics, plus subtle tilt parallax (`0fps` auto-sleep when resting still).
+  - **Pocket Guard (`PocketProximityGuard`)** — Hardware proximity interrupt puts AOD to sleep automatically if covered > 1.5s in a pocket or face-down.
+- **AMOLED Overlays & Smart Telemetry**:
+  - **Now-Playing Music Pill (`MonoMediaListenerService`)** — Event-driven `MediaSession` bar with tap-to-play/pause (0% polling).
+  - **Edge-Glow Charging & Alert Rim (`EnhancementOverlays`)** — Neon AMOLED edge glow while charging or during a 10-second burst on new notifications.
+  - **Weather & Solar Horizon Pill (`WeatherSolarRepository`)** — 30-minute cached Open-Meteo weather with graceful offline solar fallback.
+  - **Warp Charge Telemetry** — Live fast-charge percentage indicator when plugged in.
 - **About & Share APK** (`AboutSheet` + `AppShareHelper`) — View installed app version & build number, and share `MonoClock-v<version>.apk` directly via WhatsApp, Telegram, Gmail, Drive, or Quick Share using AndroidX `FileProvider`.
 
 ---

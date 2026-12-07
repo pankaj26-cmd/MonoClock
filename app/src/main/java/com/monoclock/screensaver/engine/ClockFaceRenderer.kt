@@ -3,6 +3,7 @@ package com.monoclock.screensaver.engine
 import android.graphics.Canvas
 import android.graphics.Color
 import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.service.NowPlayingState
 import kotlin.math.abs
 
 /**
@@ -30,7 +31,10 @@ class ClockFaceRenderer {
         applyBrightnessDim: Boolean = false,
         motionX: Float = 0f,
         motionY: Float = 0f,
-        motionTiltDeg: Float = 0f
+        motionTiltDeg: Float = 0f,
+        nowPlaying: NowPlayingState? = null,
+        weatherLabel: String? = null,
+        alertUntilMillis: Long = 0L
     ) {
         // Pure #000000 AMOLED black background (turns OLED pixels completely off)
         canvas.drawColor(Color.BLACK)
@@ -68,6 +72,51 @@ class ClockFaceRenderer {
 
         if (hasMotion) {
             canvas.restore()
+        }
+
+        // Optional live AMOLED enhancements (hidden in miniature gallery cards for clean grid readability)
+        if (!isPreviewCard) {
+            if (settings.showWeatherPill) {
+                EnhancementOverlays.drawWeatherPill(
+                    canvas = canvas,
+                    width = width,
+                    height = height,
+                    weatherLabel = weatherLabel,
+                    shiftX = state.shiftX,
+                    shiftY = state.shiftY
+                )
+            }
+            if (settings.showMusicPill) {
+                EnhancementOverlays.drawNowPlayingPill(
+                    canvas = canvas,
+                    width = width,
+                    height = height,
+                    media = nowPlaying,
+                    nowMillis = nowMillis,
+                    shiftX = state.shiftX,
+                    shiftY = state.shiftY
+                )
+            }
+            EnhancementOverlays.drawWarpChargingBanner(
+                canvas = canvas,
+                width = width,
+                height = height,
+                batteryPercent = batteryPercent,
+                isCharging = isCharging,
+                settings = settings,
+                faceId = faceId,
+                shiftX = state.shiftX,
+                shiftY = state.shiftY
+            )
+            EnhancementOverlays.drawEdgeGlow(
+                canvas = canvas,
+                width = width,
+                height = height,
+                nowMillis = nowMillis,
+                isCharging = isCharging,
+                alertUntilMillis = alertUntilMillis,
+                settings = settings
+            )
         }
 
         // Optional low-power dimming overlay for night/bedside screensaver use

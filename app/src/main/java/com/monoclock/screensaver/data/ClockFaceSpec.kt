@@ -44,6 +44,20 @@ object ClockCatalog {
             defaultAccent = Color.parseColor("#FFB347")
         ),
         ClockFaceSpec(
+            id = "solar_horizon_weather",
+            name = "Solar Horizon",
+            subtitle = "Live sunrise/sunset arc & weather temperature pill",
+            category = ClockCategory.COSMIC,
+            defaultAccent = Color.parseColor("#FFD166")
+        ),
+        ClockFaceSpec(
+            id = "warp_charge_gauge",
+            name = "Warp Charge",
+            subtitle = "Nothing-style 36-segment battery & power gauge",
+            category = ClockCategory.COSMIC,
+            defaultAccent = Color.parseColor("#6EE7B7")
+        ),
+        ClockFaceSpec(
             id = "heliocentric_spiral_sun",
             name = "Solar Spiral",
             subtitle = "All 8 planets rotating spirally around the Sun",

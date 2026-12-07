@@ -225,9 +225,12 @@ private fun ApplyTargetCard(
 fun SettingsBottomSheet(
     settings: ClockSettings,
     hasOverlayPermission: Boolean,
+    hasNotificationAccess: Boolean,
     appVersionLabel: String,
     onUpdate: ((ClockSettings) -> ClockSettings) -> Unit,
     onToggleAod: (Boolean) -> Unit,
+    onOpenNotificationAccess: () -> Unit,
+    onRequestLocationForWeather: () -> Unit,
     onOpenAbout: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -320,6 +323,77 @@ fun SettingsBottomSheet(
                 checked = settings.shakeToMove,
                 onCheckedChange = { checked ->
                     onUpdate { it.copy(shakeToMove = checked) }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Spatial Tilt Parallax",
+                subtitle = "Subtle 3D depth movement as you tilt your phone.",
+                checked = settings.spatialParallax,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(spatialParallax = checked) }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Pocket Guard (Proximity Auto-Sleep)",
+                subtitle = "Automatically turns off AOD screen when placed in a pocket or face-down.",
+                checked = settings.pocketGuard,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(pocketGuard = checked) }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Now-Playing Music Pill",
+                subtitle = if (hasNotificationAccess) {
+                    "Shows active track & tap-to-pause at the bottom of clock faces."
+                } else {
+                    "Requires Notification Access to read active Spotify / YT Music metadata."
+                },
+                checked = settings.showMusicPill,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(showMusicPill = checked) }
+                    if (checked && !hasNotificationAccess) {
+                        onOpenNotificationAccess()
+                    }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Edge-Glow Charging & Alert Rim",
+                subtitle = if (hasNotificationAccess) {
+                    "Glowing neon screen rim while charging or for 10s on new alerts."
+                } else {
+                    "Glows while charging; grant Notification Access for 10s alert pulses."
+                },
+                checked = settings.showEdgeGlow,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(showEdgeGlow = checked) }
+                    if (checked && !hasNotificationAccess) {
+                        onOpenNotificationAccess()
+                    }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Weather & Solar Horizon Pill",
+                subtitle = "30-min cached local weather pill (falls back to solar day/night offline).",
+                checked = settings.showWeatherPill,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(showWeatherPill = checked) }
+                    if (checked) {
+                        onRequestLocationForWeather()
+                    }
+                }
+            )
+
+            SettingsSwitchRow(
+                title = "Warp Charge Segmented Banner",
+                subtitle = "Shows live fast-charge telemetry when plugged in.",
+                checked = settings.warpChargeRing,
+                onCheckedChange = { checked ->
+                    onUpdate { it.copy(warpChargeRing = checked) }
                 }
             )
 

@@ -10,12 +10,12 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * Low-power accelerometer shake detector + smooth bouncing screen-glide physics.
+ * Low-power accelerometer shake detector + subtle spatial tilt parallax + bounce physics.
  *
  * Battery guarantees:
  * - Sensor listener is ONLY registered while the screensaver/preview View is visible.
- * - Physics frame loop (Choreographer) runs ONLY while the clock is actively moving
- *   after a shake, and stops completely (0fps) once settled.
+ * - Choreographer frame loop runs ONLY while actively moving after a shake or tilt shift,
+ *   and stops completely (0fps) once settled.
  */
 class ShakeMotionController(
     context: Context,
@@ -34,6 +34,9 @@ class ShakeMotionController(
     private var gravityZ = 0f
     private var gravityInitialized = false
 
+    var enableShakeBounce: Boolean = true
+    var enableSpatialParallax: Boolean = true
+
     private var posX = 0f
     private var posY = 0f
     private var velX = 0f
@@ -41,14 +44,21 @@ class ShakeMotionController(
     private var tiltDeg = 0f
     private var tiltVel = 0f
 
+    private var targetParallaxX = 0f
+    private var targetParallaxY = 0f
+    private var curParallaxX = 0f
+    private var curParallaxY = 0f
+
     private var maxOffsetX = 180f
     private var maxOffsetY = 340f
+    private var maxParallax = 24f
     private var lastShakeImpulseMillis = 0L
 
     fun updateBounds(viewWidth: Float, viewHeight: Float) {
         if (viewWidth <= 0f || viewHeight <= 0f) return
         maxOffsetX = viewWidth * 0.21f
         maxOffsetY = viewHeight * 0.23f
+        maxParallax = (viewWidth * 0.022f).coerceIn(10f, 28f)
         posX = posX.coerceIn(-maxOffsetX, maxOffsetX)
         posY = posY.coerceIn(-maxOffsetY, maxOffsetY)
     }
@@ -74,6 +84,10 @@ class ShakeMotionController(
         velY = 0f
         tiltDeg = 0f
         tiltVel = 0f
+        targetParallaxX = 0f
+        targetParallaxY = 0f
+        curParallaxX = 0f
+        curParallaxY = 0f
         stopAnimation()
         onPositionChanged(0f, 0f, 0f)
     }
@@ -92,23 +106,36 @@ class ShakeMotionController(
             return
         }
 
-        // High-pass filter to isolate shake linear acceleration from Earth's gravity
         val alpha = 0.80f
         gravityX = alpha * gravityX + (1f - alpha) * x
         gravityY = alpha * gravityY + (1f - alpha) * y
         gravityZ = alpha * gravityZ + (1f - alpha) * z
+
+        // Subtle spatial depth shift from gentle phone tilt (uses same accelerometer, zero extra cost)
+        if (enableSpatialParallax) {
+            val nextPx = ((-gravityX / 9.81f) * maxParallax).coerceIn(-maxParallax, maxParallax)
+            val nextPy = (((gravityY - 4.5f) / 9.81f) * maxParallax).coerceIn(-maxParallax, maxParallax)
+            if (abs(nextPx - targetParallaxX) > 1.2f || abs(nextPy - targetParallaxY) > 1.2f) {
+                targetParallaxX = nextPx
+                targetParallaxY = nextPy
+                startAnimation()
+            }
+        } else {
+            targetParallaxX = 0f
+            targetParallaxY = 0f
+        }
+
+        if (!enableShakeBounce) return
 
         val linX = x - gravityX
         val linY = y - gravityY
         val linZ = z - gravityZ
         val mag = sqrt(linX * linX + linY * linY + linZ * linZ)
 
-        // Responsive shake threshold (~2.6 m/s^2 avoids desk vibration false triggers)
         if (mag > 2.6f) {
             val now = System.currentTimeMillis()
             if (now - lastShakeImpulseMillis > 45L) {
                 lastShakeImpulseMillis = now
-                // Boost impulse across screen in shake direction
                 val impulseScale = 230f
                 velX = (velX + (-linX * impulseScale)).coerceIn(-2200f, 2200f)
                 velY = (velY + (linY * impulseScale) + (linZ * 75f)).coerceIn(-2400f, 2400f)
@@ -147,7 +174,6 @@ class ShakeMotionController(
         posX += velX * dt
         posY += velY * dt
 
-        // Playful elastic bounce off screen edges
         val restitution = 0.78f
         if (posX > maxOffsetX) {
             posX = maxOffsetX
@@ -167,7 +193,6 @@ class ShakeMotionController(
             velY = abs(velY) * restitution
         }
 
-        // Smooth air friction & spring-back wobble on tilt
         val friction = 0.945f
         velX *= friction
         velY *= friction
@@ -176,17 +201,25 @@ class ShakeMotionController(
         tiltVel = (tiltVel - tiltDeg * 24f * dt) * 0.90f
         tiltDeg = tiltDeg.coerceIn(-12f, 12f)
 
-        onPositionChanged(posX, posY, tiltDeg)
+        // Ease spatial parallax smoothly
+        curParallaxX += (targetParallaxX - curParallaxX) * 0.16f
+        curParallaxY += (targetParallaxY - curParallaxY) * 0.16f
 
-        val moving = abs(velX) > 4f || abs(velY) > 4f || abs(tiltDeg) > 0.15f || abs(tiltVel) > 0.5f
-        if (moving) {
+        onPositionChanged(posX + curParallaxX, posY + curParallaxY, tiltDeg)
+
+        val shakeMoving = abs(velX) > 4f || abs(velY) > 4f || abs(tiltDeg) > 0.15f || abs(tiltVel) > 0.5f
+        val parallaxMoving = abs(targetParallaxX - curParallaxX) > 0.35f || abs(targetParallaxY - curParallaxY) > 0.35f
+
+        if (shakeMoving || parallaxMoving) {
             Choreographer.getInstance().postFrameCallback(this)
         } else {
             velX = 0f
             velY = 0f
             tiltDeg = 0f
             tiltVel = 0f
-            onPositionChanged(posX, posY, 0f)
+            curParallaxX = targetParallaxX
+            curParallaxY = targetParallaxY
+            onPositionChanged(posX + curParallaxX, posY + curParallaxY, 0f)
             stopAnimation()
         }
     }

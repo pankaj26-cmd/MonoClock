@@ -13,6 +13,7 @@ import kotlin.math.abs
 import com.monoclock.screensaver.data.ClockCatalog
 import com.monoclock.screensaver.data.ClockPreferences
 import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.data.WeatherSolarRepository
 import com.monoclock.screensaver.engine.ClockFaceRenderer
 import com.monoclock.screensaver.engine.ClockTickScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -171,14 +172,29 @@ class ClockLiveWallpaperService : WallpaperService() {
         private fun startObserving() {
             preferences.reload()
             settings = preferences.settings.value
+            if (settings.showWeatherPill) {
+                WeatherSolarRepository.refreshIfStale(applicationContext)
+            }
             if (engineScope == null) {
                 val scope = CoroutineScope(Dispatchers.Main.immediate)
                 engineScope = scope
                 settingsJob = scope.launch {
-                    preferences.settings.collect { next ->
-                        settings = next
-                        registerTickRate()
-                        drawFrame(force = true)
+                    launch {
+                        preferences.settings.collect { next ->
+                            settings = next
+                            registerTickRate()
+                            drawFrame(force = true)
+                        }
+                    }
+                    launch {
+                        MediaStateRepository.nowPlaying.collect {
+                            drawFrame(force = false)
+                        }
+                    }
+                    launch {
+                        WeatherSolarRepository.weather.collect {
+                            drawFrame(force = false)
+                        }
                     }
                 }
             }
@@ -225,7 +241,10 @@ class ClockLiveWallpaperService : WallpaperService() {
                         settings = settings,
                         faceId = settings.activeFaceId,
                         isPreviewCard = false,
-                        applyBrightnessDim = false
+                        applyBrightnessDim = false,
+                        nowPlaying = MediaStateRepository.nowPlaying.value,
+                        weatherLabel = WeatherSolarRepository.weather.value.label,
+                        alertUntilMillis = MediaStateRepository.alertPulseUntilMillis.value
                     )
                 }
             } catch (_: Throwable) {

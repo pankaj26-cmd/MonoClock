@@ -50,6 +50,86 @@ internal object CosmosPlanetaryRenderers2 {
                 BalHanumanRenderer.draw(canvas, s, p)
             }
 
+            "solar_horizon_weather" -> {
+                drawStars(canvas, s, p, 85)
+                val arcCy = cy + u * 0.08f
+                val arcR = u * 0.34f
+                val hourFloat = s.hour24 + s.minute / 60f
+                val isDay = hourFloat in 6f..18f
+                val progress = if (isDay) {
+                    ((hourFloat - 6f) / 12f).coerceIn(0f, 1f)
+                } else {
+                    val nightHr = if (hourFloat >= 18f) hourFloat - 18f else hourFloat + 6f
+                    (nightHr / 12f).coerceIn(0f, 1f)
+                }
+
+                // Horizon base line & semicircular sun/moon arc
+                p.strokePaint.color = Color.argb(65, 255, 255, 255)
+                p.strokePaint.strokeWidth = (u * 0.005f).coerceAtLeast(1.3f)
+                p.rectF.set(cx - arcR, arcCy - arcR, cx + arcR, arcCy + arcR)
+                canvas.drawArc(p.rectF, 180f, 180f, false, p.strokePaint)
+                canvas.drawLine(cx - arcR - u * 0.06f, arcCy, cx + arcR + u * 0.06f, arcCy, p.strokePaint)
+
+                // Sun or Moon gliding along the arc
+                val ang = Math.PI + progress * Math.PI
+                val orbX = cx + (arcR * cos(ang)).toFloat()
+                val orbY = arcCy + (arcR * sin(ang)).toFloat()
+                if (isDay) {
+                    drawGlowingSphere(canvas, orbX, orbY, u * 0.032f, s.accentColor, Color.parseColor("#E67A1E"), p)
+                } else {
+                    drawGlowingSphere(canvas, orbX, orbY, u * 0.028f, Color.parseColor("#DCE7FF"), Color.parseColor("#6B7D9E"), p)
+                }
+
+                // Crisp time centered above the horizon
+                p.textPaint.typeface = p.sansBold
+                p.textPaint.textSize = u * 0.14f
+                p.textPaint.color = Color.WHITE
+                p.textPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText("${s.hhStr}:${s.mmStr}", cx, arcCy - arcR * 0.45f, p.textPaint)
+
+                p.drawFooterInfo(canvas, s, 0.90f, includeDate = true)
+            }
+
+            "warp_charge_gauge" -> {
+                val r = u * 0.34f
+                val segments = 36
+                val litSegments = ((s.batteryPercent / 100f) * segments).toInt().coerceIn(0, segments)
+                val innerR = r * 0.85f
+
+                for (i in 0 until segments) {
+                    val rad = Math.toRadians((i.toDouble() / segments) * 360.0 - 90.0)
+                    val isLit = i < litSegments
+                    p.strokePaint.color = if (isLit) s.accentColor else Color.argb(40, 255, 255, 255)
+                    p.strokePaint.strokeWidth = if (isLit) (u * 0.012f).coerceAtLeast(2.2f) else (u * 0.006f).coerceAtLeast(1.2f)
+                    p.strokePaint.strokeCap = Paint.Cap.ROUND
+                    canvas.drawLine(
+                        cx + (innerR * cos(rad)).toFloat(),
+                        cy + (innerR * sin(rad)).toFloat(),
+                        cx + (r * cos(rad)).toFloat(),
+                        cy + (r * sin(rad)).toFloat(),
+                        p.strokePaint
+                    )
+                }
+
+                p.textPaint.typeface = p.sansBold
+                p.textPaint.textSize = u * 0.135f
+                p.textPaint.color = Color.WHITE
+                p.textPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText("${s.hhStr}:${s.mmStr}", cx, cy + u * 0.02f, p.textPaint)
+
+                p.textPaint.typeface = p.sansMedium
+                p.textPaint.textSize = u * 0.042f
+                p.textPaint.color = s.accentColor
+                val statusLabel = if (s.isCharging) "⚡ ${s.batteryPercent}% FAST" else "${s.batteryPercent}% POWER"
+                canvas.drawText(statusLabel, cx, cy + u * 0.11f, p.textPaint)
+
+                if (s.showDate) {
+                    p.textPaint.textSize = u * 0.032f
+                    p.textPaint.color = Color.argb(165, 255, 255, 255)
+                    canvas.drawText(s.dateUpper, cx, s.height * 0.89f + s.shiftY, p.textPaint)
+                }
+            }
+
             "heliocentric_spiral_sun" -> {
                 drawStars(canvas, s, p, 85)
                 val sunCy = cy + u * 0.04f

@@ -24,7 +24,7 @@ class StandbyDreamService : DreamService() {
             overrideFaceId = null,
             isPreviewCard = false,
             applyBrightnessDim = false,
-            enableShake = true
+            enableMotion = true
         )
         clockView = view
         setContentView(view)

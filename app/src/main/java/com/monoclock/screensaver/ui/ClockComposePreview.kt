@@ -3,6 +3,8 @@ package com.monoclock.screensaver.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,9 +21,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.data.WeatherSolarRepository
 import com.monoclock.screensaver.engine.ClockFaceRenderer
 import com.monoclock.screensaver.engine.ClockTickScheduler
 import com.monoclock.screensaver.engine.ShakeMotionController
+import com.monoclock.screensaver.service.MediaStateRepository
 
 data class LiveTickSnapshot(
     val nowMillis: Long,
@@ -97,6 +101,16 @@ fun ClockFaceCanvasPreview(
     val lifecycleOwner = LocalLifecycleOwner.current
     val renderer = remember { ClockFaceRenderer() }
 
+    val nowPlaying by MediaStateRepository.nowPlaying.collectAsState()
+    val alertUntil by MediaStateRepository.alertPulseUntilMillis.collectAsState()
+    val weather by WeatherSolarRepository.weather.collectAsState()
+
+    LaunchedEffect(settings.showWeatherPill, isPreviewCard) {
+        if (!isPreviewCard && settings.showWeatherPill) {
+            WeatherSolarRepository.refreshIfStale(context)
+        }
+    }
+
     var motionX by remember { mutableFloatStateOf(0f) }
     var motionY by remember { mutableFloatStateOf(0f) }
     var motionTiltDeg by remember { mutableFloatStateOf(0f) }
@@ -113,10 +127,12 @@ fun ClockFaceCanvasPreview(
         }
     }
 
-    DisposableEffect(shakeController, lifecycleOwner, enableShake && settings.shakeToMove) {
-        val active = shakeController != null && settings.shakeToMove
+    val motionEnabled = enableShake && (settings.shakeToMove || settings.spatialParallax)
+    DisposableEffect(shakeController, lifecycleOwner, motionEnabled, settings.shakeToMove, settings.spatialParallax) {
+        shakeController?.enableShakeBounce = settings.shakeToMove
+        shakeController?.enableSpatialParallax = settings.spatialParallax
         val observer = LifecycleEventObserver { _, event ->
-            if (!active) return@LifecycleEventObserver
+            if (!motionEnabled) return@LifecycleEventObserver
             when (event) {
                 Lifecycle.Event.ON_RESUME -> shakeController?.start()
                 Lifecycle.Event.ON_PAUSE,
@@ -124,7 +140,7 @@ fun ClockFaceCanvasPreview(
                 else -> Unit
             }
         }
-        if (active) {
+        if (motionEnabled) {
             lifecycleOwner.lifecycle.addObserver(observer)
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 shakeController?.start()
@@ -158,7 +174,10 @@ fun ClockFaceCanvasPreview(
                 applyBrightnessDim = false,
                 motionX = motionX,
                 motionY = motionY,
-                motionTiltDeg = motionTiltDeg
+                motionTiltDeg = motionTiltDeg,
+                nowPlaying = if (isPreviewCard) null else nowPlaying,
+                weatherLabel = if (isPreviewCard) null else weather.label,
+                alertUntilMillis = if (isPreviewCard) 0L else alertUntil
             )
         }
     }

@@ -14,16 +14,19 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.monoclock.screensaver.data.ClockPreferences
+import com.monoclock.screensaver.engine.PocketProximityGuard
 
 /**
  * Full-screen pure AMOLED Screensaver & Always-On Display (AOD) Activity.
- * - Supports Shake-to-Move physics so shaking the phone glides & bounces the clock around.
- * - In AOD / Lock-Screen mode: double-tap to unlock/exit.
- * - In StandBy preview mode: single-tap anywhere to exit.
+ * - Supports Shake-to-Move bounce physics & Spatial Tilt Parallax.
+ * - Hardware Proximity Pocket Guard turns screen off if covered > 1.5s.
+ * - Single-tap on Now-Playing Music Pill toggles play/pause.
+ * - Double-tap anywhere to unlock/exit in AOD mode (single-tap in StandBy preview).
  */
 class StandbyClockActivity : ComponentActivity() {
 
     private var clockView: LiveClockView? = null
+    private var pocketGuard: PocketProximityGuard? = null
     private val autoOffHandler = Handler(Looper.getMainLooper())
     private var isAodMode: Boolean = false
 
@@ -66,7 +69,7 @@ class StandbyClockActivity : ComponentActivity() {
             overrideFaceId = faceOverride,
             isPreviewCard = false,
             applyBrightnessDim = false,
-            enableShake = true
+            enableMotion = true
         )
         clockView = liveView
         root.addView(
@@ -76,6 +79,14 @@ class StandbyClockActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
+
+        if (settings.pocketGuard) {
+            pocketGuard = PocketProximityGuard(this) {
+                AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                finishAndRemoveTask()
+            }
+        }
 
         val shakeMsg = if (settings.shakeToMove) " • Shake phone to move clock" else ""
         val hint = TextView(this).apply {
@@ -98,6 +109,17 @@ class StandbyClockActivity : ComponentActivity() {
 
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                // Check if user tapped the Now-Playing Music Pill region
+                val w = root.width.toFloat().coerceAtLeast(1f)
+                val h = root.height.toFloat().coerceAtLeast(1f)
+                val inMusicPill = prefs.settings.value.showMusicPill &&
+                    MediaStateRepository.nowPlaying.value != null &&
+                    e.x in (w * 0.10f)..(w * 0.90f) &&
+                    e.y in (h * 0.72f)..(h * 0.87f)
+                if (inMusicPill && MediaStateRepository.togglePlayPause()) {
+                    return true
+                }
+
                 if (!isAodMode) {
                     finish()
                     return true
@@ -137,6 +159,9 @@ class StandbyClockActivity : ComponentActivity() {
         super.onResume()
         isShowingNow = true
         clockView?.startListening()
+        if (ClockPreferences.getInstance(this).settings.value.pocketGuard) {
+            pocketGuard?.start()
+        }
     }
 
     override fun onPause() {
@@ -144,6 +169,7 @@ class StandbyClockActivity : ComponentActivity() {
             AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
         }
         isShowingNow = false
+        pocketGuard?.stop()
         clockView?.stopListening()
         super.onPause()
     }
