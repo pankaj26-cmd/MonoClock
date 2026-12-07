@@ -1,0 +1,205 @@
+package com.monoclock.screensaver.service
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.service.wallpaper.WallpaperService
+import android.view.SurfaceHolder
+import com.monoclock.screensaver.data.ClockCatalog
+import com.monoclock.screensaver.data.ClockPreferences
+import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.engine.ClockFaceRenderer
+import com.monoclock.screensaver.engine.ClockTickScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Native Android Live Wallpaper Service for Lock Screen & Home Screen.
+ * Draws onto SurfaceHolder immediately on surface creation/redraw/settings change
+ * and pauses all timers whenever invisible — 0.0% CPU when screen is off.
+ */
+class ClockLiveWallpaperService : WallpaperService() {
+
+    override fun onCreateEngine(): Engine = ClockWallpaperEngine()
+
+    inner class ClockWallpaperEngine : Engine(), ClockTickScheduler.Listener {
+        private val renderer = ClockFaceRenderer()
+        private val preferences = ClockPreferences.getInstance(applicationContext)
+        private val scheduler = ClockTickScheduler.getInstance(applicationContext)
+
+        private var settings: ClockSettings = preferences.settings.value
+        private var nowMillis: Long = System.currentTimeMillis()
+        private var batteryPercent: Int = 100
+        private var isCharging: Boolean = false
+        private var surfaceWidth: Int = 0
+        private var surfaceHeight: Int = 0
+        private var surfaceReady: Boolean = false
+        private var engineScope: CoroutineScope? = null
+        private var settingsJob: Job? = null
+        private var receiverRegistered: Boolean = false
+
+        private val settingsUpdateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                preferences.reload()
+                settings = preferences.settings.value
+                registerTickRate()
+                drawFrame(force = true)
+            }
+        }
+
+        override fun onCreate(surfaceHolder: SurfaceHolder) {
+            super.onCreate(surfaceHolder)
+            setOffsetNotificationsEnabled(false)
+            setTouchEventsEnabled(false)
+            registerUpdateReceiver()
+        }
+
+        override fun onSurfaceCreated(holder: SurfaceHolder) {
+            super.onSurfaceCreated(holder)
+            surfaceReady = true
+            preferences.reload()
+            settings = preferences.settings.value
+            val frame = holder.surfaceFrame
+            if (frame != null && frame.width() > 0 && frame.height() > 0) {
+                surfaceWidth = frame.width()
+                surfaceHeight = frame.height()
+                drawFrame(force = true)
+            }
+        }
+
+        override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+            super.onSurfaceChanged(holder, format, width, height)
+            surfaceReady = true
+            surfaceWidth = width
+            surfaceHeight = height
+            preferences.reload()
+            settings = preferences.settings.value
+            drawFrame(force = true)
+        }
+
+        override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) {
+            super.onSurfaceRedrawNeeded(holder)
+            preferences.reload()
+            settings = preferences.settings.value
+            drawFrame(force = true)
+        }
+
+        override fun onVisibilityChanged(visible: Boolean) {
+            super.onVisibilityChanged(visible)
+            if (visible) {
+                startObserving()
+            } else {
+                stopObserving()
+            }
+        }
+
+        override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+            surfaceReady = false
+            stopObserving()
+            super.onSurfaceDestroyed(holder)
+        }
+
+        override fun onDestroy() {
+            stopObserving()
+            unregisterUpdateReceiver()
+            super.onDestroy()
+        }
+
+        private fun registerUpdateReceiver() {
+            if (receiverRegistered) return
+            val filter = IntentFilter(ClockPreferences.ACTION_CLOCK_SETTINGS_CHANGED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                applicationContext.registerReceiver(settingsUpdateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                applicationContext.registerReceiver(settingsUpdateReceiver, filter)
+            }
+            receiverRegistered = true
+        }
+
+        private fun unregisterUpdateReceiver() {
+            if (!receiverRegistered) return
+            try {
+                applicationContext.unregisterReceiver(settingsUpdateReceiver)
+            } catch (_: IllegalArgumentException) {
+            }
+            receiverRegistered = false
+        }
+
+        private fun startObserving() {
+            preferences.reload()
+            settings = preferences.settings.value
+            if (engineScope == null) {
+                val scope = CoroutineScope(Dispatchers.Main.immediate)
+                engineScope = scope
+                settingsJob = scope.launch {
+                    preferences.settings.collect { next ->
+                        settings = next
+                        registerTickRate()
+                        drawFrame(force = true)
+                    }
+                }
+            }
+            registerTickRate()
+            drawFrame(force = true)
+        }
+
+        private fun stopObserving() {
+            scheduler.unregister(this)
+            settingsJob?.cancel()
+            settingsJob = null
+            engineScope?.cancel()
+            engineScope = null
+        }
+
+        private fun registerTickRate() {
+            val face = ClockCatalog.findById(settings.activeFaceId)
+            val needsPerSecond = settings.effectiveShowSeconds() && face.supportsSeconds
+            scheduler.register(this, needsPerSecond = needsPerSecond)
+        }
+
+        override fun onClockTick(nowMillis: Long, batteryPercent: Int, isCharging: Boolean) {
+            this.nowMillis = nowMillis
+            this.batteryPercent = batteryPercent
+            this.isCharging = isCharging
+            drawFrame(force = false)
+        }
+
+        private fun drawFrame(force: Boolean) {
+            if (!surfaceReady || surfaceWidth <= 0 || surfaceHeight <= 0) return
+            if (!force && !isVisible) return
+            val holder = surfaceHolder ?: return
+            var canvas: android.graphics.Canvas? = null
+            try {
+                canvas = holder.lockCanvas()
+                if (canvas != null) {
+                    renderer.draw(
+                        canvas = canvas,
+                        width = surfaceWidth.toFloat(),
+                        height = surfaceHeight.toFloat(),
+                        nowMillis = nowMillis,
+                        batteryPercent = batteryPercent,
+                        isCharging = isCharging,
+                        settings = settings,
+                        faceId = settings.activeFaceId,
+                        isPreviewCard = false,
+                        applyBrightnessDim = false
+                    )
+                }
+            } catch (_: Throwable) {
+            } finally {
+                if (canvas != null) {
+                    try {
+                        holder.unlockCanvasAndPost(canvas)
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+        }
+    }
+}

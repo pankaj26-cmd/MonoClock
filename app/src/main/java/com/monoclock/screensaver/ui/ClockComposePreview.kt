@@ -1,0 +1,89 @@
+package com.monoclock.screensaver.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.engine.ClockFaceRenderer
+import com.monoclock.screensaver.engine.ClockTickScheduler
+
+data class LiveTickSnapshot(
+    val nowMillis: Long,
+    val batteryPercent: Int,
+    val isCharging: Boolean
+)
+
+/**
+ * Single shared Compose state subscription to ClockTickScheduler.
+ * Prevents creating 44 separate timers for the gallery grid.
+ */
+@Composable
+fun rememberLiveClockTick(
+    needsPerSecond: Boolean,
+    needsSmooth: Boolean = false
+): LiveTickSnapshot {
+    val context = LocalContext.current
+    val scheduler = remember(context) { ClockTickScheduler.getInstance(context) }
+
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var batteryPercent by remember { mutableIntStateOf(100) }
+    var isCharging by remember { mutableStateOf(false) }
+
+    DisposableEffect(scheduler, needsPerSecond, needsSmooth) {
+        val listener = object : ClockTickScheduler.Listener {
+            override fun onClockTick(ts: Long, bat: Int, chg: Boolean) {
+                nowMillis = ts
+                batteryPercent = bat
+                isCharging = chg
+            }
+        }
+        scheduler.register(
+            listener,
+            needsPerSecond = needsPerSecond,
+            needsSmooth = needsSmooth
+        )
+        onDispose {
+            scheduler.unregister(listener)
+        }
+    }
+
+    return LiveTickSnapshot(nowMillis, batteryPercent, isCharging)
+}
+
+@Composable
+fun ClockFaceCanvasPreview(
+    faceId: String,
+    settings: ClockSettings,
+    tick: LiveTickSnapshot,
+    isPreviewCard: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val renderer = remember { ClockFaceRenderer() }
+
+    Canvas(modifier = modifier) {
+        drawIntoCanvas { canvas ->
+            renderer.draw(
+                canvas = canvas.nativeCanvas,
+                width = size.width,
+                height = size.height,
+                nowMillis = tick.nowMillis,
+                batteryPercent = tick.batteryPercent,
+                isCharging = tick.isCharging,
+                settings = settings,
+                faceId = faceId,
+                isPreviewCard = isPreviewCard,
+                applyBrightnessDim = false
+            )
+        }
+    }
+}

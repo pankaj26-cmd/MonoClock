@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">MonoClock</string>
+    <string name="screensaver_name">MonoClock Live Saver</string>
+    <string name="wallpaper_name">MonoClock Live Face</string>
+    <string name="wallpaper_description">Ultra-low-battery pure AMOLED live clock faces</string>
+</resources>
