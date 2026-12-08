@@ -131,7 +131,7 @@ private fun MonoClockApp() {
     }
 
     LaunchedEffect(Unit) {
-        AppUpdateManager.autoCheckOncePerSession(context)
+        AppUpdateManager.startAutoCheck(context)
     }
 
     val inGallery = previewFace == null
@@ -192,15 +192,12 @@ private fun MonoClockApp() {
                         updateState = updateState,
                         onUpdateAction = {
                             when (val st = updateState) {
-                                is UpdateState.Available -> scope.launch {
-                                    AppUpdateManager.downloadAndInstall(context, st.info)
-                                }
-                                is UpdateState.ReadyToInstall -> {
+                                is UpdateState.Available ->
+                                    AppUpdateManager.startDownloadAndInstall(context, st.info)
+                                is UpdateState.ReadyToInstall ->
                                     AppUpdateManager.installApk(context, st.info, st.apkFile)
-                                }
-                                is UpdateState.Error -> scope.launch {
-                                    AppUpdateManager.checkForUpdates(context, userInitiated = true)
-                                }
+                                is UpdateState.Error ->
+                                    AppUpdateManager.startManualCheck(context)
                                 else -> showAboutSheet = true
                             }
                         },

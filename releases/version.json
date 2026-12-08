@@ -1,6 +1,6 @@
 {
-  "versionName": "3.2.0",
-  "versionCode": 8,
-  "apkUrl": "https://raw.githubusercontent.com/pankaj26-cmd/MonoClock/main/releases/MonoClock-release.apk",
-  "releaseNotes": "In-app 1-tap OTA updates, pure black sleep shield, 350 live AMOLED clock faces, Wild Animals & 5 Dragon types."
+  "versionName": "3.3.0",
+  "versionCode": 9,
+  "apkUrl": "https://github.com/pankaj26-cmd/MonoClock/raw/main/releases/MonoClock-release.apk",
+  "releaseNotes": "Realistic Rocket Escape vs Black Hole (20 faces), 370 clock faces & resilient multi-mirror OTA updater."
 }

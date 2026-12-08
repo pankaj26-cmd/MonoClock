@@ -5,11 +5,18 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Base64
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -35,15 +42,31 @@ sealed interface UpdateState {
 }
 
 /**
- * Zero-background-drain in-app Over-The-Air updater backed by GitHub Releases & manifest.
- * Checks only when opened in the foreground (once per session) or when user taps Check for Updates.
+ * Resilient zero-background-drain in-app OTA updater.
+ * Queries unblocked GitHub API + JSDelivr CDN + GitHub raw mirrors in parallel so
+ * mobile networks where raw.githubusercontent.com is blocked still update reliably.
  */
 object AppUpdateManager {
 
-    private const val MANIFEST_URL =
+    private const val GITHUB_CONTENTS_API =
+        "https://api.github.com/repos/pankaj26-cmd/MonoClock/contents/releases/version.json"
+    private const val JSDELIVR_MANIFEST_URL =
+        "https://cdn.jsdelivr.net/gh/pankaj26-cmd/MonoClock@main/releases/version.json"
+    private const val GITHUB_WEB_RAW_MANIFEST =
+        "https://github.com/pankaj26-cmd/MonoClock/raw/main/releases/version.json"
+    private const val RAW_GITHUB_MANIFEST_URL =
         "https://raw.githubusercontent.com/pankaj26-cmd/MonoClock/main/releases/version.json"
     private const val GITHUB_RELEASES_API =
         "https://api.github.com/repos/pankaj26-cmd/MonoClock/releases/latest"
+
+    private const val GITHUB_WEB_RAW_APK =
+        "https://github.com/pankaj26-cmd/MonoClock/raw/main/releases/MonoClock-release.apk"
+    private const val JSDELIVR_APK =
+        "https://cdn.jsdelivr.net/gh/pankaj26-cmd/MonoClock@main/releases/MonoClock-release.apk"
+    private const val RAW_GITHUB_APK =
+        "https://raw.githubusercontent.com/pankaj26-cmd/MonoClock/main/releases/MonoClock-release.apk"
+
+    private val updaterScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -54,10 +77,27 @@ object AppUpdateManager {
     @Volatile
     private var awaitingUnknownSourcesSetting = false
 
-    suspend fun autoCheckOncePerSession(context: Context) {
+    fun startAutoCheck(context: Context) {
         if (hasAutoCheckedSession) return
         hasAutoCheckedSession = true
-        checkForUpdates(context, userInitiated = false)
+        val appCtx = context.applicationContext
+        updaterScope.launch {
+            checkForUpdates(appCtx, userInitiated = false)
+        }
+    }
+
+    fun startManualCheck(context: Context) {
+        val appCtx = context.applicationContext
+        updaterScope.launch {
+            checkForUpdates(appCtx, userInitiated = true)
+        }
+    }
+
+    fun startDownloadAndInstall(context: Context, info: AppUpdateInfo) {
+        val appCtx = context.applicationContext
+        updaterScope.launch {
+            downloadAndInstall(appCtx, info)
+        }
     }
 
     suspend fun checkForUpdates(context: Context, userInitiated: Boolean = true) {
@@ -69,15 +109,25 @@ object AppUpdateManager {
             _state.value = UpdateState.Checking
         }
 
-        val remote = withContext(Dispatchers.IO) {
-            val fromManifest = runCatching { fetchFromManifest() }.getOrNull()
-            val fromReleases = runCatching { fetchFromGitHubReleases() }.getOrNull()
-            pickNewest(fromManifest, fromReleases)
+        val candidates = withContext(Dispatchers.IO) {
+            coroutineScope {
+                listOf(
+                    async { runCatching { fetchFromGitHubContentsApi() }.getOrNull() },
+                    async { runCatching { fetchManifestJson(GITHUB_WEB_RAW_MANIFEST) }.getOrNull() },
+                    async { runCatching { fetchManifestJson("$JSDELIVR_MANIFEST_URL?t=${System.currentTimeMillis()}") }.getOrNull() },
+                    async { runCatching { fetchFromGitHubReleases() }.getOrNull() },
+                    async { runCatching { fetchManifestJson("$RAW_GITHUB_MANIFEST_URL?t=${System.currentTimeMillis()}") }.getOrNull() }
+                ).awaitAll().filterNotNull()
+            }
+        }
+
+        val remote = candidates.fold<AppUpdateInfo, AppUpdateInfo?>(null) { best, item ->
+            pickNewest(best, item)
         }
 
         if (remote == null) {
             if (userInitiated) {
-                _state.value = UpdateState.Error("Unable to reach update server. Check your internet connection.")
+                _state.value = UpdateState.Error("Could not reach GitHub update servers. Verify internet access & retry.")
             } else if (_state.value is UpdateState.Checking) {
                 _state.value = UpdateState.Idle
             }
@@ -108,35 +158,31 @@ object AppUpdateManager {
                 val cleanName = info.versionName.replace(Regex("[^0-9A-Za-z._-]"), "_")
                 val targetFile = File(updateDir, "MonoClock-v$cleanName.apk")
 
-                val conn = openWithRedirects(info.apkUrl)
-                val status = conn.responseCode
-                if (status !in 200..299) {
-                    error("Download failed (HTTP $status)")
-                }
-                val totalBytes = conn.contentLengthLong
-                var downloaded = 0L
-                val buffer = ByteArray(16 * 1024)
+                val mirrors = listOf(
+                    info.apkUrl,
+                    GITHUB_WEB_RAW_APK,
+                    "$JSDELIVR_APK?t=${System.currentTimeMillis()}",
+                    RAW_GITHUB_APK
+                ).filter { it.isNotBlank() }.distinct()
 
-                conn.inputStream.use { input ->
-                    FileOutputStream(targetFile).use { output ->
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            downloaded += read
-                            if (totalBytes > 0L) {
-                                val pct = ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                                _state.value = UpdateState.Downloading(info, pct)
-                            }
+                var lastError: Throwable? = null
+                var succeeded = false
+                for (url in mirrors) {
+                    try {
+                        downloadFile(url, targetFile) { pct ->
+                            _state.value = UpdateState.Downloading(info, pct)
                         }
-                        output.flush()
+                        if (targetFile.exists() && targetFile.length() >= 150_000L) {
+                            succeeded = true
+                            break
+                        }
+                    } catch (t: Throwable) {
+                        lastError = t
+                        targetFile.delete()
                     }
                 }
-                conn.disconnect()
-
-                if (!targetFile.exists() || targetFile.length() < 150_000L) {
-                    targetFile.delete()
-                    error("Downloaded update file was incomplete or invalid.")
+                if (!succeeded) {
+                    throw lastError ?: IllegalStateException("All update download mirrors failed.")
                 }
                 targetFile
             }
@@ -148,6 +194,35 @@ object AppUpdateManager {
             installApk(context, info, apkFile)
         }.onFailure { err ->
             _state.value = UpdateState.Error(err.message ?: "Failed to download update.")
+        }
+    }
+
+    private fun downloadFile(url: String, targetFile: File, onProgress: (Int) -> Unit) {
+        val conn = openWithRedirects(url, connectMs = 7000, readMs = 30000)
+        try {
+            val status = conn.responseCode
+            if (status !in 200..299) {
+                error("Download HTTP $status from host")
+            }
+            val totalBytes = conn.contentLengthLong
+            var downloaded = 0L
+            val buffer = ByteArray(16 * 1024)
+            conn.inputStream.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        if (totalBytes > 0L) {
+                            onProgress(((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100))
+                        }
+                    }
+                    output.flush()
+                }
+            }
+        } finally {
+            conn.disconnect()
         }
     }
 
@@ -205,14 +280,30 @@ object AppUpdateManager {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
     }
 
-    private fun fetchFromManifest(): AppUpdateInfo? {
-        val text = fetchString(MANIFEST_URL) ?: return null
+    private fun fetchFromGitHubContentsApi(): AppUpdateInfo? {
+        val rawWrapper = fetchString(
+            GITHUB_CONTENTS_API,
+            headers = mapOf("Accept" to "application/vnd.github+json")
+        ) ?: return null
+        val wrapper = JSONObject(rawWrapper)
+        val encoded = wrapper.optString("content", "").replace("\n", "").replace("\r", "")
+        if (encoded.isBlank()) return null
+        val decodedJson = String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8)
+        return parseManifestText(decodedJson)
+    }
+
+    private fun fetchManifestJson(url: String): AppUpdateInfo? {
+        val text = fetchString(url) ?: return null
+        return parseManifestText(text)
+    }
+
+    private fun parseManifestText(text: String): AppUpdateInfo? {
         val json = JSONObject(text)
         val versionName = json.optString("versionName", "").trim().removePrefix("v")
         val versionCode = json.optLong("versionCode", 0L)
-        val apkUrl = json.optString("apkUrl", "").trim()
+        val apkUrl = json.optString("apkUrl", "").trim().ifEmpty { GITHUB_WEB_RAW_APK }
         val notes = json.optString("releaseNotes", "").trim()
-        if (versionName.isEmpty() || apkUrl.isEmpty()) return null
+        if (versionName.isEmpty()) return null
         return AppUpdateInfo(versionName, versionCode, apkUrl, notes)
     }
 
@@ -277,7 +368,7 @@ object AppUpdateManager {
     }
 
     private fun fetchString(urlStr: String, headers: Map<String, String> = emptyMap()): String? {
-        val conn = openWithRedirects(urlStr, headers)
+        val conn = openWithRedirects(urlStr, headers, connectMs = 5000, readMs = 7000)
         return try {
             if (conn.responseCode !in 200..299) null
             else conn.inputStream.bufferedReader().use { it.readText() }
@@ -289,15 +380,19 @@ object AppUpdateManager {
     private fun openWithRedirects(
         urlStr: String,
         headers: Map<String, String> = emptyMap(),
-        maxRedirects: Int = 5
+        maxRedirects: Int = 5,
+        connectMs: Int = 6000,
+        readMs: Int = 15000
     ): HttpURLConnection {
         var currentUrl = urlStr
         repeat(maxRedirects + 1) {
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 20000
+                connectTimeout = connectMs
+                readTimeout = readMs
+                useCaches = false
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "MonoClock-Android-Updater")
+                setRequestProperty("Cache-Control", "no-cache")
                 headers.forEach { (k, v) -> setRequestProperty(k, v) }
             }
             val code = conn.responseCode

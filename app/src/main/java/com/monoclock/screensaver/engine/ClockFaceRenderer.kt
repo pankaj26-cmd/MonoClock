@@ -67,6 +67,7 @@ class ClockFaceRenderer {
             when (variant.themeId) {
                 "nothing_ui" -> { NothingAndBlackHoleRenderers.drawNothingUi(variant.variantIndex, canvas, state, primitives); true }
                 "black_hole" -> { NothingAndBlackHoleRenderers.drawBlackHole(variant.variantIndex, canvas, state, primitives); true }
+                "rocket_escape" -> { RocketVsBlackHoleRenderer.drawRocketVsBlackHole(variant.variantIndex, canvas, state, primitives); true }
                 "clouds" -> { NatureAndMotionRenderers.drawClouds(variant.variantIndex, canvas, state, primitives); true }
                 "water" -> { NatureAndMotionRenderers.drawWater(variant.variantIndex, canvas, state, primitives); true }
                 "wild_animal" -> { WildAnimalsRenderer.drawWildAnimal(variant.variantIndex, canvas, state, primitives); true }

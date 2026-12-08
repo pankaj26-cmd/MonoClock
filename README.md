@@ -1,15 +1,16 @@
-# MonoClock v3.2.0 — AMOLED Live Clock & Low-Battery Screensaver
+# MonoClock v3.3.0 — AMOLED Live Clock & Low-Battery Screensaver
 
-**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **350 real-time animated clock faces** engineered for minimal battery drain.
+**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **370 real-time animated clock faces** engineered for minimal battery drain.
 
 ---
 
 ## Key Features
 
 - **2.5s Animated Launch Splash** — Custom animated MonoClock orbital ring, red 12-o'clock dot, and sweeping clock hands transitioning smoothly into the gallery.
-- **350 Live AMOLED Clock Faces** across **19 categories** (with live Search, Category filtering, and per-face accent color customization):
+- **370 Live AMOLED Clock Faces** across **20 categories** (with live Search, Category filtering, and per-face accent color customization):
   - **Nothing UI Style (20 faces)** — Glyph bars, essential circle, Phone (3) matrix, red dot counter, radar sweep, waveform & diagonal glyph widgets across 5 distinct clock layouts.
   - **Black Holes (20 faces)** — Gargantua disk, Kerr singularity, Hawking halo, Quasar twin jets, photon ring, wormhole, Schwarzschild grid & Doppler flare.
+  - **Rocket Escape vs Black Hole (20 faces)** — Spacecraft & three-stage heavy rockets firing Mach-diamond afterburners, straining at liftoff and orbital slingshot to escape a devouring Black Hole's gravitational pull.
   - **Godzilla Kaiju (20 faces)** — Towering Godzilla silhouette with glowing atomic dorsal fins, heat-breath plasma beam & city skyline variants.
   - **Dragon (20 faces)** — 5 distinct dragon archetypes across variants: Bat-Winged Fire Wyvern, Wingless Celestial Eastern Lung Serpent with Floating Pearl, Frost Ice Wyrm, Two-Headed Imperial Storm Hydra, and Orbital Twin Dragons.
   - **Wild Animals (20 faces)** — Realistic anatomical wildlife silhouettes: Howling Wolf, Roaring Lion, Bengal Tiger, Royal Stag, Sprinting Cheetah, Great White Shark, Breaching Orca, Hooded King Cobra, Galloping Mustang & Royal Peacock.

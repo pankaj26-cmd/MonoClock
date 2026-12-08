@@ -6,6 +6,7 @@ enum class ClockCategory(val label: String) {
     ALL("All"),
     NOTHING_UI("Nothing UI"),
     BLACK_HOLES("Black Holes"),
+    ROCKET_ESCAPE("Rocket Escape"),
     COSMIC("Cosmos & Space"),
     CLOUDS("Clouds"),
     WATER("Water Flow"),
@@ -121,6 +122,28 @@ object ClockCatalog {
             Color.parseColor("#FF9456"), Color.parseColor("#7FE5FF"),
             Color.parseColor("#B8A4FF"), Color.parseColor("#FFD166"),
             Color.parseColor("#FF5C8D")
+        )
+    )
+
+    private val rocketEscapePack = buildPack(
+        themeId = "rocket_escape",
+        category = ClockCategory.ROCKET_ESCAPE,
+        names = listOf(
+            "Gravity Escape", "Launchpad Pull", "Slingshot Burn", "Heavy Overdrive",
+            "Max Afterburner", "Singularity Fight", "Gantry Liftoff", "Mach Diamonds",
+            "Event Horizon", "Photon Dodge", "Warp Thrust", "Tidal Struggle",
+            "Titan Ignition", "Void Breakaway", "Stage Two Push", "Full Throttle",
+            "Crimson Pull", "Orbit Slingshot", "Nova Escape", "Final Thrust"
+        ),
+        subtitles = listOf(
+            "Rocket fighting black hole gravitational pull with full afterburners",
+            "Liftoff & orbital slingshot escape against supermassive singularity",
+            "Mach diamond plasma thrust pushing hard away from event horizon"
+        ),
+        accents = listOf(
+            Color.parseColor("#FF6B35"), Color.parseColor("#38BDF8"),
+            Color.parseColor("#FFD166"), Color.parseColor("#FF3B30"),
+            Color.parseColor("#B8A4FF")
         )
     )
 
@@ -867,6 +890,7 @@ object ClockCatalog {
         addAll(coreFaces)
         addAll(nothingUiPack)
         addAll(blackHolePack)
+        addAll(rocketEscapePack)
         addAll(cloudPack)
         addAll(waterPack)
         addAll(wildAnimalsPack)

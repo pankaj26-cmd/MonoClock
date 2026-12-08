@@ -216,15 +216,12 @@ fun AboutBottomSheet(
                     OutlinedButton(
                         onClick = {
                             when (st) {
-                                is UpdateState.Available -> scope.launch {
-                                    AppUpdateManager.downloadAndInstall(context, st.info)
-                                }
-                                is UpdateState.ReadyToInstall -> {
+                                is UpdateState.Available ->
+                                    AppUpdateManager.startDownloadAndInstall(context, st.info)
+                                is UpdateState.ReadyToInstall ->
                                     AppUpdateManager.installApk(context, st.info, st.apkFile)
-                                }
-                                else -> scope.launch {
-                                    AppUpdateManager.checkForUpdates(context, userInitiated = true)
-                                }
+                                else ->
+                                    AppUpdateManager.startManualCheck(context)
                             }
                         },
                         enabled = st !is UpdateState.Checking,
