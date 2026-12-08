@@ -39,9 +39,11 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -67,6 +69,7 @@ import com.monoclock.screensaver.data.ClockCategory
 import com.monoclock.screensaver.data.ClockFaceSpec
 import com.monoclock.screensaver.data.ClockPowerMode
 import com.monoclock.screensaver.data.ClockSettings
+import com.monoclock.screensaver.service.UpdateState
 
 @Composable
 fun ClockGalleryScreen(
@@ -81,6 +84,8 @@ fun ClockGalleryScreen(
     isAodActive: Boolean,
     isWallpaperActive: Boolean,
     isScreensaverActive: Boolean,
+    updateState: UpdateState,
+    onUpdateAction: () -> Unit,
     onSelectFace: (ClockFaceSpec) -> Unit,
     onQuickApplyFace: (ClockFaceSpec) -> Unit,
     onLaunchStandby: () -> Unit,
@@ -216,6 +221,19 @@ fun ClockGalleryScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            // In-app OTA update banner when a newer release is found
+            if (updateState is UpdateState.Available ||
+                updateState is UpdateState.Downloading ||
+                updateState is UpdateState.ReadyToInstall
+            ) {
+                item(span = { GridItemSpan(2) }) {
+                    InAppUpdateBanner(
+                        state = updateState,
+                        onClick = onUpdateAction
+                    )
+                }
+            }
+
             // Active Hero Card spanning full width
             item(span = { GridItemSpan(2) }) {
                 ActiveClockHeroCard(
@@ -332,6 +350,97 @@ fun ClockGalleryScreen(
                     onClick = { onSelectFace(face) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun InAppUpdateBanner(
+    state: UpdateState,
+    onClick: () -> Unit
+) {
+    val accent = Color(0xFF6EE7B7)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFF0E1D16))
+            .border(1.dp, Color(0xFF21523C), RoundedCornerShape(18.dp))
+            .clickable(enabled = state !is UpdateState.Downloading, onClick = onClick)
+            .padding(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SystemUpdate,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                val (title, subtitle) = when (state) {
+                    is UpdateState.Available ->
+                        "New Version v${state.info.versionName} Available" to
+                            (state.info.releaseNotes.ifBlank { "Tap to download & install directly inside MonoClock" })
+                    is UpdateState.Downloading ->
+                        "Downloading v${state.info.versionName} (${state.progressPercent}%)" to
+                            "Installing directly as soon as download finishes..."
+                    is UpdateState.ReadyToInstall ->
+                        "Update v${state.info.versionName} Ready" to
+                            (if (state.awaitingInstallPermission) "Tap to allow & finish installing" else "Tap to install now")
+                    else -> "" to ""
+                }
+                Text(
+                    text = title,
+                    color = accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    color = Color.White.copy(alpha = 0.78f),
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (state is UpdateState.Available || state is UpdateState.ReadyToInstall) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(accent)
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = if (state is UpdateState.ReadyToInstall) "Install" else "Update",
+                        color = Color.Black,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        if (state is UpdateState.Downloading) {
+            Spacer(modifier = Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { (state.progressPercent / 100f).coerceIn(0f, 1f) },
+                color = accent,
+                trackColor = Color(0xFF1D3329),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(999.dp))
+            )
         }
     }
 }

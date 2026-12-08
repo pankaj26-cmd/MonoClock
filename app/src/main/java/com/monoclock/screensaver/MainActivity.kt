@@ -26,6 +26,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,8 +44,10 @@ import com.monoclock.screensaver.data.ClockFaceSpec
 import com.monoclock.screensaver.data.ClockPreferences
 import com.monoclock.screensaver.service.AodTriggerService
 import com.monoclock.screensaver.service.AppShareHelper
+import com.monoclock.screensaver.service.AppUpdateManager
 import com.monoclock.screensaver.service.ApplyOutcome
 import com.monoclock.screensaver.service.SystemApplyHelper
+import com.monoclock.screensaver.service.UpdateState
 import com.monoclock.screensaver.ui.AboutBottomSheet
 import com.monoclock.screensaver.ui.ApplyOptionsBottomSheet
 import com.monoclock.screensaver.ui.ClockGalleryScreen
@@ -84,6 +87,7 @@ private fun MonoClockApp() {
     val galleryGridState = rememberLazyGridState()
     val categoryRowState = rememberLazyListState()
     val versionInfo = remember(context) { AppShareHelper.getAppVersionInfo(context) }
+    val updateState by AppUpdateManager.state.collectAsState()
 
     var isAodActive by remember { mutableStateOf(SystemApplyHelper.isAodActive(context)) }
     var isWallpaperActive by remember { mutableStateOf(SystemApplyHelper.isLiveWallpaperActive(context)) }
@@ -109,6 +113,7 @@ private fun MonoClockApp() {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshSystemStatusAndSyncAod()
+                AppUpdateManager.resumePendingInstallIfPermitted(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -123,6 +128,10 @@ private fun MonoClockApp() {
             onFinished = { showSplash = false }
         )
         return
+    }
+
+    LaunchedEffect(Unit) {
+        AppUpdateManager.autoCheckOncePerSession(context)
     }
 
     val inGallery = previewFace == null
@@ -180,6 +189,21 @@ private fun MonoClockApp() {
                         isAodActive = isAodActive,
                         isWallpaperActive = isWallpaperActive,
                         isScreensaverActive = isScreensaverActive,
+                        updateState = updateState,
+                        onUpdateAction = {
+                            when (val st = updateState) {
+                                is UpdateState.Available -> scope.launch {
+                                    AppUpdateManager.downloadAndInstall(context, st.info)
+                                }
+                                is UpdateState.ReadyToInstall -> {
+                                    AppUpdateManager.installApk(context, st.info, st.apkFile)
+                                }
+                                is UpdateState.Error -> scope.launch {
+                                    AppUpdateManager.checkForUpdates(context, userInitiated = true)
+                                }
+                                else -> showAboutSheet = true
+                            }
+                        },
                         onSelectFace = { face ->
                             previewFace = face
                         },

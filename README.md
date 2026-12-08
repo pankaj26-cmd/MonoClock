@@ -1,4 +1,4 @@
-# MonoClock v3.1.1 — AMOLED Live Clock & Low-Battery Screensaver
+# MonoClock v3.2.0 — AMOLED Live Clock & Low-Battery Screensaver
 
 **MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **350 real-time animated clock faces** engineered for minimal battery drain.
 
@@ -38,7 +38,8 @@
   - **Custom City, Weather & Personal Note HUD (`EnhancementOverlays`)** — Add your city name, temperature, sky/weather icon (`Sunny`, `Cloudy`, `Rain`, `Storm`, `Snow`, `Night`, or automatic offline solar horizon), and personal label cleanly to any clock face with zero internet or location permissions required.
   - **Warp Charge Telemetry** — Live fast-charge percentage indicator when plugged in.
   - **Play Protect Safe Permissions** — No `NotificationListenerService`, no SMS, no Location, and no `INTERNET` permission.
-- **About & Share APK** (`AboutSheet` + `AppShareHelper`) — View installed app version & build number, and share `MonoClock-v<version>.apk` directly via WhatsApp, Telegram, Gmail, Drive, or Quick Share using AndroidX `FileProvider`.
+- **Direct In-App OTA Updates (`AppUpdateManager`)** — Automatically detects new versions from GitHub Releases/manifest when opened in the foreground, displays a **"New Version Available"** banner, downloads with live progress, and installs directly inside the app (`0%` background polling).
+- **About & Share APK** (`AboutSheet` + `AppShareHelper`) — View installed app version & build number, check for updates manually, and share `MonoClock-v<version>.apk` directly via WhatsApp, Telegram, Gmail, Drive, or Quick Share using AndroidX `FileProvider`.
 
 ---
 

@@ -12,8 +12,8 @@ android {
         applicationId = "com.monoclock.screensaver"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "3.1.2"
+        versionCode = 8
+        versionName = "3.2.0"
     }
 
     signingConfigs {
