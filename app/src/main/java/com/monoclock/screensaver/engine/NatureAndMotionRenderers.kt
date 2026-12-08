@@ -592,69 +592,150 @@ internal object NatureAndMotionRenderers {
             }
         }
 
-        // Anatomically Sculpted Contoured Athlete Silhouette (Head, Torso, Bent Arms, Tapered Legs + Shoes)
-        val hipX = ax
-        val hipY = ay + sc * 0.10f - bob
-        val shX = hipX + sc * lean
-        val shY = hipY - sc * 0.64f
-        val bodyCol = Color.parseColor("#F1F5F9")
+        // Anatomically Sculpted Side-Profile Athlete with True Kinematics & Depth Shading
+        val hipX = ax - sc * 0.08f
+        val groundY = ay + sc * 0.96f
+        val bounce = if (isRunning) abs(cos(phase)).toFloat() * sc * 0.16f else abs(sin(phase)).toFloat() * sc * 0.06f
+        val hipY = ay + sc * 0.12f - bounce
+        val shX = hipX + sc * (if (isRunning) 0.34f else 0.10f)
+        val shY = hipY - sc * 0.62f
 
-        // Head + Athletic Visor/Hair silhouette
-        p.fillPaint.color = bodyCol
-        canvas.drawCircle(shX + sc * 0.10f, shY - sc * 0.27f, sc * 0.18f, p.fillPaint)
+        val farLimbCol = Color.parseColor("#64748B")
+        val nearLimbCol = Color.parseColor("#F1F5F9")
+        val darkJacket = Color.rgb(
+            (Color.red(s.accentColor) * 0.55f).toInt(),
+            (Color.green(s.accentColor) * 0.55f).toInt(),
+            (Color.blue(s.accentColor) * 0.55f).toInt()
+        )
+
+        // Dynamic cast shadow on ground shrinking when airborne
+        val shadowW = sc * (if (isRunning) 0.68f else 0.55f) - bounce * 0.55f
+        p.fillPaint.color = Color.argb(65, 255, 255, 255)
+        p.rectF.set(ax - shadowW, groundY - sc * 0.03f, ax + shadowW, groundY + sc * 0.045f)
+        canvas.drawOval(p.rectF, p.fillPaint)
+
+        // Running speed wind wisps behind heel/back
+        if (isRunning) {
+            p.strokePaint.color = Color.argb(95, Color.red(s.accentColor), Color.green(s.accentColor), Color.blue(s.accentColor))
+            p.strokePaint.strokeWidth = (sc * 0.04f).coerceAtLeast(1.2f)
+            val streakShift = ((s.continuousSecond * 1.8f) % 1f) * sc * 0.5f
+            canvas.drawLine(shX - sc * 0.65f - streakShift, shY + sc * 0.08f, shX - sc * 1.15f - streakShift, shY + sc * 0.08f, p.strokePaint)
+            canvas.drawLine(hipX - sc * 0.55f - streakShift * 0.8f, hipY + sc * 0.15f, hipX - sc * 1.05f - streakShift * 0.8f, hipY + sc * 0.15f, p.strokePaint)
+        }
+
+        // Helper for kinematic side-profile leg gait (true knee lift & heel kick-up!)
+        fun drawKinematicLeg(ph: Double, col: Int, shoeCol: Int) {
+            val sThigh = sin(ph).toFloat()
+            val cThigh = cos(ph).toFloat()
+            val thighLen = sc * 0.44f
+            val shinLen = sc * 0.44f
+            val thighAng = Math.toRadians(90.0 - sThigh * (if (isRunning) 44.0 else 24.0))
+            val kneeX = hipX + (thighLen * cos(thighAng)).toFloat()
+            val kneeY = hipY + (thighLen * sin(thighAng)).toFloat()
+
+            // Natural knee flexion lags thigh swing so back foot kicks upward cleanly when sprinting
+            val kneeBend = if (isRunning) {
+                (28.0 + (1.0 - sThigh) * 32.0 + maxOf(0.0f, -cThigh) * 28.0)
+            } else {
+                (10.0 + maxOf(0.0f, -sThigh) * 18.0)
+            }
+            val shinAng = thighAng + Math.toRadians(kneeBend)
+            val ankleX = kneeX + (shinLen * cos(shinAng)).toFloat()
+            val ankleY = (kneeY + (shinLen * sin(shinAng)).toFloat()).coerceAtMost(groundY - sc * 0.05f)
+
+            p.fillPaint.color = col
+            drawContouredLimb(canvas, hipX, hipY, kneeX, kneeY, ankleX, ankleY, sc * 0.108f, sc * 0.038f, p)
+
+            // Articulated sneaker / walking shoe with angled sole + heel counter
+            val footTilt = (sin(ph + 0.5).toFloat() * (if (isRunning) 26f else 14f))
+            canvas.save()
+            canvas.translate(ankleX, ankleY)
+            canvas.rotate(footTilt)
+            p.fillPaint.color = shoeCol
+            p.path.reset()
+            p.path.moveTo(-sc * 0.06f, -sc * 0.04f)
+            p.path.lineTo(sc * 0.05f, -sc * 0.04f)
+            p.path.quadTo(sc * 0.18f, sc * 0.01f, sc * 0.21f, sc * 0.05f)
+            p.path.lineTo(-sc * 0.07f, sc * 0.055f)
+            p.path.close()
+            canvas.drawPath(p.path, p.fillPaint)
+            // Crisp white sneaker sole highlight
+            p.strokePaint.color = Color.WHITE
+            p.strokePaint.strokeWidth = (sc * 0.025f).coerceAtLeast(1.1f)
+            canvas.drawLine(-sc * 0.06f, sc * 0.055f, sc * 0.20f, sc * 0.050f, p.strokePaint)
+            canvas.restore()
+        }
+
+        // Helper for kinematic bent arm swing (opposite phase to leg)
+        fun drawKinematicArm(ph: Double, col: Int) {
+            val sArm = sin(ph).toFloat()
+            val upperLen = sc * 0.30f
+            val foreLen = sc * 0.26f
+            val upperAng = Math.toRadians(92.0 + sArm * (if (isRunning) 42.0 else 22.0))
+            val elbowX = shX + (upperLen * cos(upperAng)).toFloat()
+            val elbowY = shY + (upperLen * sin(upperAng)).toFloat()
+            val bendDeg = if (isRunning) 78.0 else 22.0
+            val foreAng = upperAng - Math.toRadians(bendDeg)
+            val handX = elbowX + (foreLen * cos(foreAng)).toFloat()
+            val handY = elbowY + (foreLen * sin(foreAng)).toFloat()
+            p.fillPaint.color = col
+            drawContouredLimb(canvas, shX, shY, elbowX, elbowY, handX, handY, sc * 0.070f, sc * 0.032f, p)
+            canvas.drawCircle(handX, handY, sc * 0.042f, p.fillPaint)
+        }
+
+        // 1. Far Arm & Far Leg (drawn behind torso in darker depth-shaded slate tone)
+        drawKinematicArm(phase + Math.PI, farLimbCol)
+        drawKinematicLeg(phase + Math.PI, farLimbCol, farLimbCol)
+
+        // 2. Sculpted Athletic Torso (arched shoulder/chest, cinched waist, jacket gradient)
+        p.fillPaint.shader = LinearGradient(
+            shX, shY - sc * 0.05f, hipX, hipY + sc * 0.05f,
+            s.accentColor, darkJacket, Shader.TileMode.CLAMP
+        )
+        p.path.reset()
+        p.path.moveTo(shX - sc * 0.14f, shY - sc * 0.04f)
+        p.path.quadTo(shX + sc * 0.22f, shY + sc * 0.02f, shX + sc * 0.14f, shY + sc * 0.28f) // Chest curve
+        p.path.lineTo(hipX + sc * 0.12f, hipY + sc * 0.05f)
+        p.path.lineTo(hipX - sc * 0.13f, hipY + sc * 0.04f)
+        p.path.quadTo(shX - sc * 0.22f, shY + sc * 0.26f, shX - sc * 0.14f, shY - sc * 0.04f) // Arched back
+        p.path.close()
+        canvas.drawPath(p.path, p.fillPaint)
+        p.fillPaint.shader = null
+
+        // Neck + Sculpted Head Profile (skull + jaw + cap visor / flowing ponytail!)
+        val neckX = shX + sc * 0.06f
+        val neckY = shY - sc * 0.10f
+        p.fillPaint.color = nearLimbCol
+        canvas.drawLine(shX, shY, neckX, neckY, p.strokePaint.apply { color = nearLimbCol; strokeWidth = sc * 0.10f })
+        val headCx = neckX + sc * 0.06f
+        val headCy = neckY - sc * 0.14f
+        p.rectF.set(headCx - sc * 0.14f, headCy - sc * 0.16f, headCx + sc * 0.16f, headCy + sc * 0.15f)
+        canvas.drawOval(p.rectF, p.fillPaint)
+        // Sculpted cap visor or flying hair strand
+        if (isRunning) {
+            p.fillPaint.color = s.accentColor
+            canvas.drawArc(headCx - sc * 0.16f, headCy - sc * 0.19f, headCx + sc * 0.17f, headCy + sc * 0.02f, 180f, 180f, true, p.fillPaint)
+            canvas.drawLine(headCx + sc * 0.12f, headCy - sc * 0.08f, headCx + sc * 0.26f, headCy - sc * 0.05f, p.strokePaint.apply { color = s.accentColor; strokeWidth = (sc * 0.04f).coerceAtLeast(1.4f) })
+        }
 
         // Domed Ribbed Umbrella for Rainy Walk
         if (!isRunning && artIdx == 1) {
             p.fillPaint.shader = LinearGradient(
                 shX, shY - sc * 1.25f, shX, shY - sc * 0.35f,
-                s.accentColor, Color.argb(175, Color.red(s.accentColor), Color.green(s.accentColor), Color.blue(s.accentColor)),
+                s.accentColor, Color.argb(185, Color.red(s.accentColor), Color.green(s.accentColor), Color.blue(s.accentColor)),
                 Shader.TileMode.CLAMP
             )
             p.rectF.set(shX - sc * 0.72f, shY - sc * 1.25f, shX + sc * 0.92f, shY - sc * 0.32f)
             canvas.drawArc(p.rectF, 180f, 180f, true, p.fillPaint)
             p.fillPaint.shader = null
-            p.strokePaint.color = bodyCol
+            p.strokePaint.color = nearLimbCol
             p.strokePaint.strokeWidth = 1.6f
-            canvas.drawLine(shX + sc * 0.10f, shY - sc * 0.80f, shX + sc * 0.22f, shY + sc * 0.18f, p.strokePaint)
+            canvas.drawLine(shX + sc * 0.10f, shY - sc * 0.80f, shX + sc * 0.24f, shY + sc * 0.16f, p.strokePaint)
         }
 
-        // Tapered muscular torso
-        p.fillPaint.color = s.accentColor
-        p.path.reset()
-        p.path.moveTo(shX - sc * 0.15f, shY)
-        p.path.lineTo(shX + sc * 0.16f, shY + sc * 0.04f)
-        p.path.lineTo(hipX + sc * 0.10f, hipY + sc * 0.04f)
-        p.path.lineTo(hipX - sc * 0.11f, hipY)
-        p.path.close()
-        canvas.drawPath(p.path, p.fillPaint)
-
-        // Contoured swinging arms with bent elbows
-        val armAmp = if (isRunning) 0.56f else 0.30f
-        p.fillPaint.color = bodyCol
-        val e1x = shX + stride * sc * armAmp * 0.55f
-        val e1y = shY + sc * 0.24f
-        drawContouredLimb(canvas, shX, shY, e1x, e1y, e1x + (if (isRunning) sc * 0.26f else sc * 0.10f) + stride * sc * armAmp * 0.35f, e1y + sc * 0.14f, sc * 0.065f, sc * 0.032f, p)
-
-        val e2x = shX - stride * sc * armAmp * 0.55f
-        val e2y = shY + sc * 0.24f
-        drawContouredLimb(canvas, shX, shY, e2x, e2y, e2x + (if (isRunning) sc * 0.22f else sc * 0.08f) - stride * sc * armAmp * 0.35f, e2y + sc * 0.16f, sc * 0.065f, sc * 0.032f, p)
-
-        // Contoured stride thighs, calves & sneakers
-        val legAmp = if (isRunning) 0.78f else 0.44f
-        val k1x = hipX + stride * sc * legAmp * 0.58f
-        val k1y = hipY + sc * 0.44f
-        val f1x = k1x + stride * sc * legAmp * 0.32f
-        val f1y = ay + sc * 0.94f
-        drawContouredLimb(canvas, hipX, hipY, k1x, k1y, f1x, f1y, sc * 0.10f, sc * 0.040f, p)
-        // Sneaker
-        canvas.drawRoundRect(f1x - sc * 0.04f, f1y - sc * 0.04f, f1x + sc * 0.18f, f1y + sc * 0.05f, 4f, 4f, p.fillPaint)
-
-        val k2x = hipX - stride * sc * legAmp * 0.58f
-        val k2y = hipY + sc * 0.44f
-        val f2x = k2x - stride * sc * legAmp * 0.32f
-        val f2y = ay + sc * 0.94f
-        drawContouredLimb(canvas, hipX, hipY, k2x, k2y, f2x, f2y, sc * 0.10f, sc * 0.040f, p)
-        canvas.drawRoundRect(f2x - sc * 0.04f, f2y - sc * 0.04f, f2x + sc * 0.18f, f2y + sc * 0.05f, 4f, 4f, p.fillPaint)
+        // 3. Foreground Near Leg & Near Arm (bright silhouette over torso)
+        drawKinematicLeg(phase, nearLimbCol, s.accentColor)
+        drawKinematicArm(phase, nearLimbCol)
 
         canvas.restore()
     }

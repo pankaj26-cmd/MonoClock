@@ -1,18 +1,19 @@
-# MonoClock v3.1.0 — AMOLED Live Clock & Low-Battery Screensaver
+# MonoClock v3.1.1 — AMOLED Live Clock & Low-Battery Screensaver
 
-**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **326 real-time animated clock faces** engineered for minimal battery drain.
+**MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **350 real-time animated clock faces** engineered for minimal battery drain.
 
 ---
 
 ## Key Features
 
 - **2.5s Animated Launch Splash** — Custom animated MonoClock orbital ring, red 12-o'clock dot, and sweeping clock hands transitioning smoothly into the gallery.
-- **326 Live AMOLED Clock Faces** across **18 categories** (with live Search, Category filtering, and per-face accent color customization):
+- **350 Live AMOLED Clock Faces** across **19 categories** (with live Search, Category filtering, and per-face accent color customization):
   - **Nothing UI Style (20 faces)** — Glyph bars, essential circle, Phone (3) matrix, red dot counter, radar sweep, waveform & diagonal glyph widgets across 5 distinct clock layouts.
   - **Black Holes (20 faces)** — Gargantua disk, Kerr singularity, Hawking halo, Quasar twin jets, photon ring, wormhole, Schwarzschild grid & Doppler flare.
   - **Godzilla Kaiju (20 faces)** — Towering Godzilla silhouette with glowing atomic dorsal fins, heat-breath plasma beam & city skyline variants.
-  - **Dragon (20 faces)** — Realistic winged anatomical dragon with horned skull, webbed bat-wings, barbed tail & roaring fire breath.
-  - **Nothing Dot Animals (20 faces)** — Animated 11x9 Nothing-style dot-matrix sprites: Cat, Fox, Wolf, Owl, Deer, Rabbit, Panda, Lion, Bear, Penguin, Dolphin, Turtle, Butterfly, Koala, Tiger, Hedgehog, Frog, Whale, Squirrel & Horse.
+  - **Dragon (20 faces)** — 5 distinct dragon archetypes across variants: Bat-Winged Fire Wyvern, Wingless Celestial Eastern Lung Serpent with Floating Pearl, Frost Ice Wyrm, Two-Headed Imperial Storm Hydra, and Orbital Twin Dragons.
+  - **Wild Animals (20 faces)** — Realistic anatomical wildlife silhouettes: Howling Wolf, Roaring Lion, Bengal Tiger, Royal Stag, Sprinting Cheetah, Great White Shark, Breaching Orca, Hooded King Cobra, Galloping Mustang & Royal Peacock.
+  - **Nothing Dot Animals (24 faces)** — Animated dot-matrix sprites: Cat, Fox, Wolf, Owl, Deer, Rabbit, Panda, Lion, Bear, Penguin, Dolphin, Turtle, Butterfly, Koala, Tiger, Hedgehog, Frog, Whale, Squirrel, Horse, Peacock, Shark, Cobra & Flamingo.
   - **Clouds & Sky (20 faces)** — Cumulus drift, nimbus storm with lightning, sunset cirrus, moonlit stratus, aurora cloud & golden nimbus.
   - **Water Flowing (20 faces)** — Ocean tide waves, river cascade, expanding pond ripples, waterfall mist & bioluminescent surf.
   - **Birds (20 faces)** — Flapping flock at dawn, soaring eagle, dot owl, hummingbird hover & phoenix rising.

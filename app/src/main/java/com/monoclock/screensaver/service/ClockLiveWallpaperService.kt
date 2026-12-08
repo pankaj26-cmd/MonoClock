@@ -1,5 +1,6 @@
 package com.monoclock.screensaver.service
 
+import android.app.ActivityOptions
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -79,7 +80,8 @@ class ClockLiveWallpaperService : WallpaperService() {
                 MotionEvent.ACTION_UP -> {
                     val dt = System.currentTimeMillis() - downTimeMillis
                     val moved = abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop
-                    if (!moved && dt < 350L) {
+                    val recentlyDismissed = (System.currentTimeMillis() - AodTriggerService.lastDismissedAtMillis) < 2500L
+                    if (!moved && dt < 350L && !StandbyClockActivity.isShowingNow && !recentlyDismissed) {
                         val launch = Intent(applicationContext, StandbyClockActivity::class.java).apply {
                             putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
                             putExtra(
@@ -89,11 +91,14 @@ class ClockLiveWallpaperService : WallpaperService() {
                             addFlags(
                                 Intent.FLAG_ACTIVITY_NEW_TASK or
                                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                    Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
                             )
                         }
+                        val noAnim = ActivityOptions.makeCustomAnimation(applicationContext, 0, 0).toBundle()
                         try {
-                            applicationContext.startActivity(launch)
+                            applicationContext.startActivity(launch, noAnim)
                         } catch (_: Throwable) {
                         }
                     }

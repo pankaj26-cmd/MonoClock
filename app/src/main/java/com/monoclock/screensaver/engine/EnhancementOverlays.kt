@@ -110,7 +110,7 @@ internal object EnhancementOverlays {
             }
 
             if (displayLabel.isNotBlank()) {
-                val cy = height * 0.062f + shiftY
+                val cy = (height * 0.072f).coerceAtLeast(u * 0.115f) + shiftY
                 textPaint.textSize = u * 0.030f
                 textPaint.textAlign = Paint.Align.LEFT
                 val textW = textPaint.measureText(displayLabel)
@@ -138,7 +138,7 @@ internal object EnhancementOverlays {
         // 2. Optional Custom City/Name/Note HUD badge above footer
         val tag = settings.customTagline.trim()
         if (tag.isNotEmpty()) {
-            val tagY = height * 0.854f + shiftY
+            val tagY = height * 0.858f + shiftY
             textPaint.textSize = u * 0.028f
             textPaint.textAlign = Paint.Align.CENTER
             val tw = textPaint.measureText(tag)

@@ -9,6 +9,7 @@ enum class ClockCategory(val label: String) {
     COSMIC("Cosmos & Space"),
     CLOUDS("Clouds"),
     WATER("Water Flow"),
+    WILD_ANIMALS("Wild Animals"),
     DOT_ANIMALS("Dot Animals"),
     DRAGON("Dragon"),
     GODZILLA("Godzilla"),
@@ -175,7 +176,8 @@ object ClockCatalog {
             "Dot Deer", "Dot Rabbit", "Dot Panda", "Dot Lion",
             "Dot Bear", "Dot Penguin", "Dot Dolphin", "Dot Turtle",
             "Dot Butterfly", "Dot Koala", "Dot Tiger", "Dot Hedgehog",
-            "Dot Frog", "Dot Whale", "Dot Squirrel", "Dot Horse"
+            "Dot Frog", "Dot Whale", "Dot Squirrel", "Dot Horse",
+            "Dot Peacock", "Dot Shark", "Dot Cobra", "Dot Flamingo"
         ),
         subtitles = listOf(
             "Nothing-style animated dot-matrix creature companion",
@@ -186,6 +188,28 @@ object ClockCatalog {
             Color.WHITE, Color.parseColor("#FF3B30"),
             Color.parseColor("#FFD166"), Color.parseColor("#7FE5FF"),
             Color.parseColor("#FF9E7D")
+        )
+    )
+
+    private val wildAnimalsPack = buildPack(
+        themeId = "wild_animal",
+        category = ClockCategory.WILD_ANIMALS,
+        names = listOf(
+            "Howling Wolf", "Roaring Lion", "Bengal Tiger", "Royal Stag",
+            "Sprinting Cheetah", "Great White Shark", "Breaching Orca", "King Cobra",
+            "Galloping Mustang", "Royal Peacock", "Moonlit Wolf", "Savanna Lion",
+            "Night Tiger", "Alpine Stag", "Swift Cheetah", "Abyssal Shark",
+            "Ocean Orca", "Imperial Cobra", "Wild Stallion", "Emerald Peacock"
+        ),
+        subtitles = listOf(
+            "Realistic sculpted wildlife silhouette paired with live time",
+            "Anatomical predator & nature art on pure #000000 AMOLED",
+            "Dynamic wild animal pose with ambient twilight glow"
+        ),
+        accents = listOf(
+            Color.parseColor("#FFD166"), Color.parseColor("#FF5733"),
+            Color.parseColor("#7FE5FF"), Color.parseColor("#6EE7B7"),
+            Color.WHITE
         )
     )
 
@@ -845,6 +869,7 @@ object ClockCatalog {
         addAll(blackHolePack)
         addAll(cloudPack)
         addAll(waterPack)
+        addAll(wildAnimalsPack)
         addAll(dotAnimalsPack)
         addAll(dragonPack)
         addAll(godzillaPack)

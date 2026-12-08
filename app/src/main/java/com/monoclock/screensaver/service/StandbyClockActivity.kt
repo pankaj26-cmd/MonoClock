@@ -49,6 +49,7 @@ class StandbyClockActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        disableWindowTransitions()
         super.onCreate(savedInstanceState)
 
         isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
@@ -95,12 +96,7 @@ class StandbyClockActivity : ComponentActivity() {
         )
 
         if (settings.pocketGuard) {
-            pocketGuard = PocketProximityGuard(this) {
-                AodTriggerService.suppressNextScreenOff = true
-                AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                finishAndRemoveTask()
-            }
+            ensurePocketGuard(true)
         }
 
         val hint = TextView(this).apply {
@@ -125,6 +121,8 @@ class StandbyClockActivity : ComponentActivity() {
                     finish()
                     return true
                 }
+                val s = ClockPreferences.getInstance(this@StandbyClockActivity).settings.value
+                scheduleAutoDismiss(s.aodAutoOffMinutes)
                 hint.animate().cancel()
                 hint.alpha = 1f
                 hint.postDelayed({
@@ -135,7 +133,7 @@ class StandbyClockActivity : ComponentActivity() {
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-                finish()
+                finishAndRemoveTask()
                 return true
             }
         })
@@ -151,13 +149,25 @@ class StandbyClockActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
+        disableWindowTransitions()
         super.onNewIntent(intent)
         setIntent(intent)
         isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
         peekSeconds = intent.getIntExtra(EXTRA_PEEK_SECONDS, 0)
-        val settings = ClockPreferences.getInstance(this).settings.value
+        val prefs = ClockPreferences.getInstance(this)
+        prefs.reload()
+        val settings = prefs.settings.value
+        window.attributes = window.attributes.apply {
+            screenBrightness = settings.screensaverBrightness.coerceIn(0.08f, 1.0f)
+        }
+        ensurePocketGuard(settings.pocketGuard)
         updateHintText(settings.shakeToMove)
         scheduleAutoDismiss(settings.aodAutoOffMinutes)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     private fun updateHintText(shakeEnabled: Boolean) {
@@ -189,29 +199,62 @@ class StandbyClockActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isShowingNow = true
+        val prefs = ClockPreferences.getInstance(this)
+        prefs.reload()
+        val settings = prefs.settings.value
+        window.attributes = window.attributes.apply {
+            screenBrightness = settings.screensaverBrightness.coerceIn(0.08f, 1.0f)
+        }
         clockView?.startListening()
-        if (ClockPreferences.getInstance(this).settings.value.pocketGuard) {
+        ensurePocketGuard(settings.pocketGuard)
+        if (settings.pocketGuard) {
             pocketGuard?.start()
         }
     }
 
     override fun onPause() {
-        if (isAodMode) {
-            AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-        }
         isShowingNow = false
         pocketGuard?.stop()
         clockView?.stopListening()
         super.onPause()
     }
 
+    override fun finish() {
+        super.finish()
+        disableWindowTransitions(closing = true)
+    }
+
     override fun onDestroy() {
         autoOffHandler.removeCallbacks(peekDismissRunnable)
         autoOffHandler.removeCallbacks(autoOffRunnable)
-        if (isAodMode) {
-            AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-        }
         super.onDestroy()
+    }
+
+    private fun ensurePocketGuard(enabled: Boolean) {
+        if (enabled && pocketGuard == null) {
+            pocketGuard = PocketProximityGuard(this) {
+                AodTriggerService.suppressNextScreenOff = true
+                AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                finishAndRemoveTask()
+            }
+        } else if (!enabled) {
+            pocketGuard?.stop()
+            pocketGuard = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun disableWindowTransitions(closing: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(
+                if (closing) OVERRIDE_TRANSITION_CLOSE else OVERRIDE_TRANSITION_OPEN,
+                0,
+                0
+            )
+        } else {
+            overridePendingTransition(0, 0)
+        }
     }
 
     @Suppress("DEPRECATION")

@@ -8,5 +8,7 @@
 
     <style name="Theme.MonoClock.Fullscreen" parent="Theme.MonoClock">
         <item name="android:windowFullscreen">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

@@ -200,9 +200,6 @@ private fun MonoClockApp() {
                         onBack = { previewFace = null },
                         onUpdateSettings = { transform -> prefs.update(transform) },
                         onOpenApplySheet = {
-                            // Immediately persist the user's selected face as active
-                            // so any already-active Wallpaper / Screensaver / AOD updates right away
-                            prefs.setActiveFace(selected.id)
                             applyTargetFace = selected
                         },
                         onLaunchStandby = {

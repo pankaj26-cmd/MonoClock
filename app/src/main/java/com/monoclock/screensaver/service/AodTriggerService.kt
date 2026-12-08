@@ -1,5 +1,6 @@
 package com.monoclock.screensaver.service
 
+import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -60,16 +61,17 @@ class AodTriggerService : Service() {
                         return
                     }
                     if (!settings.aodEnabled || StandbyClockActivity.isShowingNow) return
-                    launchScreensaver(context, delayMs = 180L, peekSeconds = 0)
+                    launchScreensaver(context, delayMs = 60L, peekSeconds = 0)
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     suppressNextScreenOff = false
                     if (!settings.lockScreenTapToShow) return
                     val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                     if (keyguard?.isKeyguardLocked == true) {
+                        // Launch synchronously with 0ms delay to beat lock-screen wallpaper flicker
                         launchScreensaver(
                             context,
-                            delayMs = 60L,
+                            delayMs = 0L,
                             peekSeconds = settings.lockScreenPeekSeconds.coerceAtLeast(5)
                         )
                     }
@@ -80,7 +82,7 @@ class AodTriggerService : Service() {
 
     private fun launchScreensaver(context: Context, delayMs: Long, peekSeconds: Int) {
         mainHandler.removeCallbacksAndMessages(null)
-        mainHandler.postDelayed({
+        val performLaunch = {
             val launch = Intent(context, StandbyClockActivity::class.java).apply {
                 putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
                 putExtra(StandbyClockActivity.EXTRA_PEEK_SECONDS, peekSeconds)
@@ -88,14 +90,21 @@ class AodTriggerService : Service() {
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_NO_ANIMATION
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                        Intent.FLAG_ACTIVITY_NO_USER_ACTION
                 )
             }
+            val noAnimBundle = ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle()
             try {
-                context.startActivity(launch)
+                context.startActivity(launch, noAnimBundle)
             } catch (_: Throwable) {
             }
-        }, delayMs)
+        }
+        if (delayMs <= 0L) {
+            performLaunch()
+        } else {
+            mainHandler.postDelayed(performLaunch, delayMs)
+        }
     }
 
     override fun onCreate() {

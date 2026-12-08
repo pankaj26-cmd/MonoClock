@@ -162,7 +162,7 @@ class ClockPreferences private constructor(private val appContext: Context) {
             .putString(KEY_WEATHER_COND, next.weatherCondition)
             .putString(KEY_WEATHER_TEMP, next.weatherTemp)
             .putString(KEY_CUSTOM_TAGLINE, next.customTagline)
-            .commit()
+            .apply()
         _settings.value = next
         notifyServices()
     }

@@ -45,7 +45,10 @@
             android:name=".service.StandbyClockActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:showOnLockScreen="true"
             android:theme="@style/Theme.MonoClock.Fullscreen" />
 

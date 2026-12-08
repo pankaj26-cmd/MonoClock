@@ -46,7 +46,7 @@ internal object AnalogRenderers {
                     hourColor = Color.WHITE,
                     minuteColor = Color.WHITE,
                     secondColor = s.accentColor,
-                    showSecondHand = true
+                    showSecondHand = s.showSeconds
                 )
                 p.drawFooterInfo(canvas, s, 0.89f)
             }
