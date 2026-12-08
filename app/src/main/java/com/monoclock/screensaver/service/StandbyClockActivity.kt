@@ -1,6 +1,9 @@
 package com.monoclock.screensaver.service
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -19,9 +22,10 @@ import com.monoclock.screensaver.engine.PocketProximityGuard
 
 /**
  * Full-screen pure AMOLED Screensaver & Always-On Display (AOD) Activity.
- * - Single-tap / Lock-Screen Wake mode auto-dismisses within 10s (configurable) to save battery.
+ * - Single-tap / Lock-Screen Wake mode auto-hides after peek duration (configurable)
+ *   into a pure #000000 black sleep shield so lock-screen wallpaper NEVER flashes when closing.
  * - Supports Shake-to-Move bounce physics & Spatial Tilt Parallax.
- * - Hardware Proximity Pocket Guard turns screen off if covered > 1.5s.
+ * - Hardware Proximity Pocket Guard puts screen into pure-black sleep if covered > 1.5s.
  */
 class StandbyClockActivity : ComponentActivity() {
 
@@ -31,21 +35,70 @@ class StandbyClockActivity : ComponentActivity() {
     private val autoOffHandler = Handler(Looper.getMainLooper())
     private var isAodMode: Boolean = false
     private var peekSeconds: Int = 0
+    private var isSleepingShield: Boolean = false
+    private var sleepReceiverRegistered: Boolean = false
+
+    private val sleepLifecycleReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_USER_PRESENT -> {
+                    // User unlocked the device (e.g. fingerprint): exit quietly onto home screen
+                    finishAndRemoveTask()
+                }
+                Intent.ACTION_SCREEN_OFF -> {
+                    // Display hardware actually powered off: if we are already in pure-black sleep shield,
+                    // we can safely tear down now while the screen is physically off.
+                    if (isSleepingShield) {
+                        finishAndRemoveTask()
+                    }
+                }
+            }
+        }
+    }
 
     private val peekDismissRunnable = Runnable {
-        AodTriggerService.suppressNextScreenOff = true
-        AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        clockView?.stopListening()
-        finishAndRemoveTask()
+        enterBlackSleepShield()
     }
 
     private val autoOffRunnable = Runnable {
+        enterBlackSleepShield()
+    }
+
+    private fun enterBlackSleepShield() {
+        if (isSleepingShield) return
+        isSleepingShield = true
         AodTriggerService.suppressNextScreenOff = true
         AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        // Hide clock & hint while keeping pure #000000 black AMOLED surface covering lockscreen wallpaper
         clockView?.stopListening()
-        finishAndRemoveTask()
+        clockView?.visibility = View.INVISIBLE
+        hintView?.animate()?.cancel()
+        hintView?.visibility = View.GONE
+        pocketGuard?.stop()
+
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.attributes = window.attributes.apply {
+            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
+        }
+    }
+
+    private fun wakeFromBlackShield() {
+        val settings = ClockPreferences.getInstance(this).settings.value
+        isSleepingShield = false
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.attributes = window.attributes.apply {
+            screenBrightness = settings.screensaverBrightness.coerceIn(0.08f, 1.0f)
+        }
+        clockView?.visibility = View.VISIBLE
+        clockView?.startListening()
+        hintView?.visibility = View.VISIBLE
+        ensurePocketGuard(settings.pocketGuard)
+        if (settings.pocketGuard) {
+            pocketGuard?.start()
+        }
+        updateHintText(settings.shakeToMove)
+        scheduleAutoDismiss(settings.aodAutoOffMinutes)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,6 +174,10 @@ class StandbyClockActivity : ComponentActivity() {
                     finish()
                     return true
                 }
+                if (isSleepingShield) {
+                    wakeFromBlackShield()
+                    return true
+                }
                 val s = ClockPreferences.getInstance(this@StandbyClockActivity).settings.value
                 scheduleAutoDismiss(s.aodAutoOffMinutes)
                 hint.animate().cancel()
@@ -145,6 +202,7 @@ class StandbyClockActivity : ComponentActivity() {
 
         setContentView(root)
         hideSystemBars()
+        registerSleepReceiver()
         scheduleAutoDismiss(settings.aodAutoOffMinutes)
     }
 
@@ -154,15 +212,8 @@ class StandbyClockActivity : ComponentActivity() {
         setIntent(intent)
         isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
         peekSeconds = intent.getIntExtra(EXTRA_PEEK_SECONDS, 0)
-        val prefs = ClockPreferences.getInstance(this)
-        prefs.reload()
-        val settings = prefs.settings.value
-        window.attributes = window.attributes.apply {
-            screenBrightness = settings.screensaverBrightness.coerceIn(0.08f, 1.0f)
-        }
-        ensurePocketGuard(settings.pocketGuard)
-        updateHintText(settings.shakeToMove)
-        scheduleAutoDismiss(settings.aodAutoOffMinutes)
+        ClockPreferences.getInstance(this).reload()
+        wakeFromBlackShield()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -178,6 +229,7 @@ class StandbyClockActivity : ComponentActivity() {
             isAodMode -> "Double-tap to exit$shakeMsg"
             else -> "Tap to exit$shakeMsg"
         }
+        hint.visibility = View.VISIBLE
         hint.animate().cancel()
         hint.alpha = 1f
         hint.postDelayed({
@@ -199,16 +251,18 @@ class StandbyClockActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isShowingNow = true
-        val prefs = ClockPreferences.getInstance(this)
-        prefs.reload()
-        val settings = prefs.settings.value
-        window.attributes = window.attributes.apply {
-            screenBrightness = settings.screensaverBrightness.coerceIn(0.08f, 1.0f)
-        }
-        clockView?.startListening()
-        ensurePocketGuard(settings.pocketGuard)
-        if (settings.pocketGuard) {
-            pocketGuard?.start()
+        if (!isSleepingShield) {
+            val prefs = ClockPreferences.getInstance(this)
+            prefs.reload()
+            val settings = prefs.settings.value
+            window.attributes = window.attributes.apply {
+                screenBrightness = settings.screensaverBrightness.coerceIn(0.08f, 1.0f)
+            }
+            clockView?.startListening()
+            ensurePocketGuard(settings.pocketGuard)
+            if (settings.pocketGuard) {
+                pocketGuard?.start()
+            }
         }
     }
 
@@ -227,16 +281,38 @@ class StandbyClockActivity : ComponentActivity() {
     override fun onDestroy() {
         autoOffHandler.removeCallbacks(peekDismissRunnable)
         autoOffHandler.removeCallbacks(autoOffRunnable)
+        unregisterSleepReceiver()
         super.onDestroy()
+    }
+
+    private fun registerSleepReceiver() {
+        if (sleepReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(sleepLifecycleReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(sleepLifecycleReceiver, filter)
+        }
+        sleepReceiverRegistered = true
+    }
+
+    private fun unregisterSleepReceiver() {
+        if (!sleepReceiverRegistered) return
+        try {
+            unregisterReceiver(sleepLifecycleReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
+        sleepReceiverRegistered = false
     }
 
     private fun ensurePocketGuard(enabled: Boolean) {
         if (enabled && pocketGuard == null) {
             pocketGuard = PocketProximityGuard(this) {
-                AodTriggerService.suppressNextScreenOff = true
-                AodTriggerService.lastDismissedAtMillis = System.currentTimeMillis()
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                finishAndRemoveTask()
+                enterBlackSleepShield()
             }
         } else if (!enabled) {
             pocketGuard?.stop()
