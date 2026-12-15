@@ -1,6 +1,6 @@
 {
-  "versionName": "3.3.0",
-  "versionCode": 9,
+  "versionName": "3.3.1",
+  "versionCode": 10,
   "apkUrl": "https://github.com/pankaj26-cmd/MonoClock/raw/main/releases/MonoClock-release.apk",
-  "releaseNotes": "Realistic Rocket Escape vs Black Hole (20 faces), 370 clock faces & resilient multi-mirror OTA updater."
+  "releaseNotes": "Incoming/active call fix: screensaver automatically yields so incoming calls are never hidden."
 }

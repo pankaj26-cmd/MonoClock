@@ -1,4 +1,4 @@
-# MonoClock v3.3.0 — AMOLED Live Clock & Low-Battery Screensaver
+# MonoClock v3.3.1 — AMOLED Live Clock & Low-Battery Screensaver
 
 **MonoClock** is a pure-AMOLED (`#000000`) Android live clock gallery, Always-On Lock Screensaver (AOD), System Screen Saver (`DreamService`), and Home/Lock Live Wallpaper (`WallpaperService`) featuring **370 real-time animated clock faces** engineered for minimal battery drain.
 
@@ -33,7 +33,7 @@
 - **Interactive Lock-Screen & Shake Physics**:
   - **Single-Tap / Lock-Screen Wake (`lockScreenTapToShow`)** — Tapping the live wallpaper or waking the lock screen (`ACTION_SCREEN_ON`) opens your live screensaver clock face for **10 seconds** (configurable `5s/10s/20s/30s`) and then auto-closes to save battery (double-tap to exit early).
   - **Shake-to-Move Clock & Spatial Parallax (`ShakeMotionController`)** — Shaking your phone glides and bounces the clock face around the screen with elastic physics, plus subtle tilt parallax (`0fps` auto-sleep when resting still).
-  - **Pocket Guard (`PocketProximityGuard`)** — Hardware proximity interrupt puts AOD to sleep automatically if covered > 1.5s in a pocket or face-down.
+  - **Pocket Guard & Call-Safe Auto-Dismiss (`PocketProximityGuard`, `CallGuard`)** — Hardware proximity interrupt puts AOD to sleep if covered > 1.5s, and zero-permission call/ringtone detection automatically yields the screen to incoming & active calls.
 - **AMOLED Overlays & 100% Offline Privacy**:
   - **Edge-Glow Charging Rim (`EnhancementOverlays`)** — Neon AMOLED edge glow while charging (zero notification access required).
   - **Custom City, Weather & Personal Note HUD (`EnhancementOverlays`)** — Add your city name, temperature, sky/weather icon (`Sunny`, `Cloudy`, `Rain`, `Storm`, `Snow`, `Night`, or automatic offline solar horizon), and personal label cleanly to any clock face with zero internet or location permissions required.

@@ -37,22 +37,38 @@ class StandbyClockActivity : ComponentActivity() {
     private var peekSeconds: Int = 0
     private var isSleepingShield: Boolean = false
     private var sleepReceiverRegistered: Boolean = false
+    private var callListener: CallGuard.Listener? = null
+
+    private val postWakeCallCheckRunnable = Runnable {
+        if (CallGuard.isCallOrRingActive(this)) {
+            dismissForCall()
+        }
+    }
 
     private val sleepLifecycleReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_USER_PRESENT -> {
-                    // User unlocked the device (e.g. fingerprint): exit quietly onto home screen
-                    finishAndRemoveTask()
+                Intent.ACTION_USER_PRESENT,
+                CallGuard.ACTION_DISMISS_FOR_CALL -> {
+                    dismissForCall()
                 }
                 Intent.ACTION_SCREEN_OFF -> {
-                    // Display hardware actually powered off: if we are already in pure-black sleep shield,
-                    // we can safely tear down now while the screen is physically off.
                     if (isSleepingShield) {
                         finishAndRemoveTask()
                     }
                 }
             }
+        }
+    }
+
+    private fun dismissForCall() {
+        isShowingNow = false
+        autoOffHandler.removeCallbacksAndMessages(null)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        pocketGuard?.stop()
+        clockView?.stopListening()
+        if (!isFinishing) {
+            finishAndRemoveTask()
         }
     }
 
@@ -104,6 +120,11 @@ class StandbyClockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         disableWindowTransitions()
         super.onCreate(savedInstanceState)
+
+        if (CallGuard.isCallOrRingActive(this)) {
+            finishAndRemoveTask()
+            return
+        }
 
         isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
         peekSeconds = intent.getIntExtra(EXTRA_PEEK_SECONDS, 0)
@@ -203,17 +224,33 @@ class StandbyClockActivity : ComponentActivity() {
         setContentView(root)
         hideSystemBars()
         registerSleepReceiver()
+        callListener = CallGuard.Listener(this) {
+            dismissForCall()
+        }.also { it.start() }
+        scheduleCallSafetyChecks()
         scheduleAutoDismiss(settings.aodAutoOffMinutes)
+    }
+
+    private fun scheduleCallSafetyChecks() {
+        autoOffHandler.removeCallbacks(postWakeCallCheckRunnable)
+        autoOffHandler.postDelayed(postWakeCallCheckRunnable, 200L)
+        autoOffHandler.postDelayed(postWakeCallCheckRunnable, 600L)
+        autoOffHandler.postDelayed(postWakeCallCheckRunnable, 1200L)
     }
 
     override fun onNewIntent(intent: Intent) {
         disableWindowTransitions()
         super.onNewIntent(intent)
+        if (CallGuard.isCallOrRingActive(this)) {
+            dismissForCall()
+            return
+        }
         setIntent(intent)
         isAodMode = intent.getBooleanExtra(EXTRA_AOD_MODE, false)
         peekSeconds = intent.getIntExtra(EXTRA_PEEK_SECONDS, 0)
         ClockPreferences.getInstance(this).reload()
         wakeFromBlackShield()
+        scheduleCallSafetyChecks()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -250,6 +287,10 @@ class StandbyClockActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (CallGuard.isCallOrRingActive(this)) {
+            dismissForCall()
+            return
+        }
         isShowingNow = true
         if (!isSleepingShield) {
             val prefs = ClockPreferences.getInstance(this)
@@ -273,14 +314,27 @@ class StandbyClockActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // If another interactive screen (e.g. Incoming Call / Dialer UI) took foreground over keyguard,
+        // tear down cleanly so we never re-surface over the incoming call.
+        if (!isFinishing && !isChangingConfigurations &&
+            (CallGuard.isCallOrRingActive(this) || CallGuard.isScreenInteractive(this))
+        ) {
+            finishAndRemoveTask()
+        }
+    }
+
     override fun finish() {
         super.finish()
         disableWindowTransitions(closing = true)
     }
 
     override fun onDestroy() {
-        autoOffHandler.removeCallbacks(peekDismissRunnable)
-        autoOffHandler.removeCallbacks(autoOffRunnable)
+        isShowingNow = false
+        autoOffHandler.removeCallbacksAndMessages(null)
+        callListener?.stop()
+        callListener = null
         unregisterSleepReceiver()
         super.onDestroy()
     }
@@ -290,6 +344,7 @@ class StandbyClockActivity : ComponentActivity() {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(CallGuard.ACTION_DISMISS_FOR_CALL)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(sleepLifecycleReceiver, filter, Context.RECEIVER_EXPORTED)

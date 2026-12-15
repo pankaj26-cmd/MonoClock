@@ -32,6 +32,7 @@ class AodTriggerService : Service() {
 
     private var receiverRegistered = false
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var callListener: CallGuard.Listener? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -51,6 +52,11 @@ class AodTriggerService : Service() {
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+                return
+            }
+
+            if (CallGuard.isCallOrRingActive(context)) {
+                dismissActiveScreensaverForCall()
                 return
             }
 
@@ -83,21 +89,23 @@ class AodTriggerService : Service() {
     private fun launchScreensaver(context: Context, delayMs: Long, peekSeconds: Int) {
         mainHandler.removeCallbacksAndMessages(null)
         val performLaunch = {
-            val launch = Intent(context, StandbyClockActivity::class.java).apply {
-                putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
-                putExtra(StandbyClockActivity.EXTRA_PEEK_SECONDS, peekSeconds)
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_NO_ANIMATION or
-                        Intent.FLAG_ACTIVITY_NO_USER_ACTION
-                )
-            }
-            val noAnimBundle = ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle()
-            try {
-                context.startActivity(launch, noAnimBundle)
-            } catch (_: Throwable) {
+            if (!CallGuard.isCallOrRingActive(context)) {
+                val launch = Intent(context, StandbyClockActivity::class.java).apply {
+                    putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
+                    putExtra(StandbyClockActivity.EXTRA_PEEK_SECONDS, peekSeconds)
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                            Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                    )
+                }
+                val noAnimBundle = ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle()
+                try {
+                    context.startActivity(launch, noAnimBundle)
+                } catch (_: Throwable) {
+                }
             }
         }
         if (delayMs <= 0L) {
@@ -121,6 +129,18 @@ class AodTriggerService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         registerScreenReceiver()
+        callListener = CallGuard.Listener(this) {
+            dismissActiveScreensaverForCall()
+        }.also { it.start() }
+    }
+
+    private fun dismissActiveScreensaverForCall() {
+        mainHandler.removeCallbacksAndMessages(null)
+        suppressNextScreenOff = false
+        val dismissIntent = Intent(CallGuard.ACTION_DISMISS_FOR_CALL).apply {
+            setPackage(packageName)
+        }
+        sendBroadcast(dismissIntent)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -136,6 +156,8 @@ class AodTriggerService : Service() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        callListener?.stop()
+        callListener = null
         unregisterScreenReceiver()
         super.onDestroy()
     }

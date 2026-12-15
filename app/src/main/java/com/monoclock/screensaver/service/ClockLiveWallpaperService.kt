@@ -81,7 +81,7 @@ class ClockLiveWallpaperService : WallpaperService() {
                     val dt = System.currentTimeMillis() - downTimeMillis
                     val moved = abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop
                     val recentlyDismissed = (System.currentTimeMillis() - AodTriggerService.lastDismissedAtMillis) < 2500L
-                    if (!moved && dt < 350L && !StandbyClockActivity.isShowingNow && !recentlyDismissed) {
+                    if (!moved && dt < 350L && !StandbyClockActivity.isShowingNow && !recentlyDismissed && !CallGuard.isCallOrRingActive(applicationContext)) {
                         val launch = Intent(applicationContext, StandbyClockActivity::class.java).apply {
                             putExtra(StandbyClockActivity.EXTRA_AOD_MODE, true)
                             putExtra(
